@@ -195,3 +195,11 @@ code{font-family:ui-monospace,Consolas,monospace;color:#C5CFEF}
 @media (min-width:1180px){
   .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* League chips: full name, cut with "..." when the box runs out of room; the +/- stays visible. */
+.fe-chips{min-width:0}
+.lc{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;min-width:0}
+.lc i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc b{flex:none;font-weight:800}
+.fsplit .fe-chips{flex-direction:column;align-items:flex-start}
+.tk b{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}

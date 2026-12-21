@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { filterEvents, leagueCodes, type FeedEvent, type Side as FeedSide } from '../domain/feed';
+import { filterEvents, type FeedEvent, type Side as FeedSide } from '../domain/feed';
 import type { Hub } from '../state';
 import { POS_COLOR } from './bits';
 
@@ -11,7 +11,7 @@ const sum = (l: FeedEvent[], side: FeedSide) => Math.round(l.filter(e => e.side 
 const tone = (n: number) => (n > 0 ? 'up' : n < 0 ? 'down' : '');
 const ago = (t: number, now: number) => { const s = Math.max(0, Math.round((now - t) / 1000)); return s < 10 ? 'now' : s < 60 ? `${s}s` : s < 3600 ? `${Math.round(s / 60)}m` : `${Math.round(s / 3600)}h`; };
 
-function Event({ e, codes, names, now, open, onToggle }: { e: FeedEvent; codes: Record<string, string>; names: Record<string, string>; now: number; open: boolean; onToggle: () => void }) {
+function Event({ e, names, now, open, onToggle }: { e: FeedEvent; names: Record<string, string>; now: number; open: boolean; onToggle: () => void }) {
   return (
     <button className={`fe ${e.side} ${tone(e.top)}${open ? ' open' : ''}`} onClick={onToggle} aria-expanded={open}>
       <span className="fe-pos" style={{ background: POS_COLOR[e.pos] ?? '#9AA7CC' }}>{e.pos}</span>
@@ -20,7 +20,7 @@ function Event({ e, codes, names, now, open, onToggle }: { e: FeedEvent; codes: 
         <span className="fe-sub">{e.text} · {e.team}{e.clock ? ` · ${e.clock}` : ''} · {ago(e.ts, now)}</span>
         {e.tag && <span className="fe-tag">{e.tag}</span>}
         <span className="fe-chips">
-          {e.chips.map(c => <span key={c.key} className={`lc ${tone(c.delta)}`}>{codes[c.key] ?? '?'} {sgn(c.delta)}</span>)}
+          {e.chips.map(c => <span key={c.key} className={`lc ${tone(c.delta)}`} title={names[c.key]}><i>{names[c.key] ?? 'League'}</i><b>{sgn(c.delta)}</b></span>)}
         </span>
         {open && (
           <span className="fe-more">
@@ -41,14 +41,13 @@ export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now:
   const setV = (v: View) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ } };
 
   const names = useMemo(() => Object.fromEntries(hub.matchups.map(m => [m.key, m.leagueName])), [hub.matchups]);
-  const codes = useMemo(() => leagueCodes(names), [names]);
   const live = hub.matchups.some(m => m.lifecycle === 'LIVE');
   const activeLeague = league && names[league] ? league : null;
   const shown = useMemo(() => filterEvents(events, who, activeLeague), [events, who, activeLeague]);
   const sel = activeLeague ? hub.matchups.find(m => m.key === activeLeague) : undefined;
   const filtered = who !== 'both' || activeLeague != null;
   const toggle = (id: string) => setOpenId(o => (o === id ? null : id));
-  const row = (e: FeedEvent) => <Event key={e.id} e={e} codes={codes} names={names} now={now} open={openId === e.id} onToggle={() => toggle(e.id)} />;
+  const row = (e: FeedEvent) => <Event key={e.id} e={e} names={names} now={now} open={openId === e.id} onToggle={() => toggle(e.id)} />;
 
   const timeline = () => shown.map((e, i) => (
     <div key={e.id} className={`frow ${e.side}`}>
@@ -84,7 +83,7 @@ export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now:
             const lead = m.me.pts - m.opp.pts;
             return (
               <a key={m.key} href={`#/m/${encodeURIComponent(m.key)}`} className={'tk ' + (m.lifecycle === 'SCHEDULED' ? '' : lead > 0 ? 'up' : lead < 0 ? 'down' : '')}>
-                <b>{codes[m.key]}</b><span>{m.me.pts.toFixed(1)}–{m.opp.pts.toFixed(1)}</span>
+                <b>{m.leagueName}</b><span>{m.me.pts.toFixed(1)}–{m.opp.pts.toFixed(1)}</span>
               </a>
             );
           })}
