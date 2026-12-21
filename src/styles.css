@@ -23,7 +23,7 @@ button{font:inherit;color:inherit}
 .fchip.on{background:#fff;color:var(--bg);border-color:#fff}
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
 .chip.outline{border:1px solid #3A4A86;color:#C5CFEF}.chip.gold{background:rgba(255,194,75,.14);color:var(--gold)}
-.chip.live{background:rgba(58,184,255,.16);color:#7DD3FC}.chip.plain{background:var(--line2);color:#C5CFEF}
+.chip.live{background:#E5243B;color:#fff;font-size:11px;padding:3px 9px;box-shadow:0 0 0 0 rgba(229,36,59,.7);animation:livepulse 1.2s ease-in-out infinite}.chip.live .dot{background:#fff}.chip.final{background:#E8EEFF;color:#0A1022;font-size:11px;padding:3px 9px;letter-spacing:.6px}.chip.plain{background:var(--line2);color:#C5CFEF}
 .chip.warn{background:rgba(245,165,36,.16);color:#F5A524}.chip.dim{background:#141C38;color:var(--muted)}
 .cardlink{display:flex;flex-direction:column;gap:8px}
 .cardhead{display:flex;align-items:center;gap:8px;padding:0 6px}
@@ -86,3 +86,8 @@ button{font:inherit;color:inherit}
 code{font-family:ui-monospace,Consolas,monospace;color:#C5CFEF}
 
 .espnnote{display:flex;gap:10px;align-items:center;background:var(--panel);border:1.5px solid rgba(245,165,36,.5);border-radius:16px;padding:10px 14px;font-size:13px;color:#F8C46B}
+
+@keyframes livepulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(229,36,59,.65)}50%{opacity:.55;box-shadow:0 0 0 6px rgba(229,36,59,0)}}
+.card.islive{box-shadow:0 0 0 1px rgba(229,36,59,.5),0 0 18px rgba(229,36,59,.18)}
+.card.isfinal{border-width:2.5px}
+@media (prefers-reduced-motion:reduce){.chip.live{animation:none}}

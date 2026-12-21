@@ -55,6 +55,7 @@ export function Detail({ m }: { m: MatchupView }) {
         <span className="chip outline">{PLATFORM[m.platform]}</span><span className="league">{m.leagueName}</span>
         <span className="chip gold">{m.phase === 'REGULAR' ? 'REG. SEASON' : 'PLAYOFF'}</span>
         {m.lifecycle === 'LIVE' && <span className="chip live"><span className="dot pulse" />LIVE</span>}
+        {m.lifecycle === 'FINAL' && <span className="chip final">FINAL</span>}
       </div>
       <div className={'card ' + tint}>
         <TeamHalf m={m} side={m.me} mirror={false} accent={a} label={toPlayLabel(m, m.me)} />

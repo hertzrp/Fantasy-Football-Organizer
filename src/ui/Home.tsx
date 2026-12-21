@@ -4,6 +4,9 @@ import type { LeagueDecision, MatchupView } from '../domain/types';
 import { ESPN_ENABLED } from '../providers/espn';
 import { PLATFORM, TeamHalf, lifeLabel, outcomeText, sideAccent, toPlayLabel } from './bits';
 
+// Live first, then in progress, then not started, and finished games last.
+const RANK: Record<MatchupView['lifecycle'], number> = { LIVE: 0, IN_PROGRESS: 1, SCHEDULED: 2, FINAL: 3 };
+
 function Card({ m }: { m: MatchupView }) {
   const { a, b, lead, trail } = sideAccent(m);
   const tint = lead ? 'tint-win' : trail ? 'tint-lose' : 'tint-neu';
@@ -14,9 +17,9 @@ function Card({ m }: { m: MatchupView }) {
         <span className="chip outline">{PLATFORM[m.platform]}</span>
         <span className="league">{m.leagueName}</span>
         <span className="chip gold">{m.phase === 'REGULAR' ? 'REG. SEASON' : 'PLAYOFF'}</span>
-        <span className={'chip ' + (live ? 'live' : 'plain')}>{live && <span className="dot pulse" />}{lifeLabel(m)}</span>
+        <span className={'chip ' + (live ? 'live' : m.lifecycle === 'FINAL' ? 'final' : 'plain')}>{live && <span className="dot pulse" />}{lifeLabel(m)}</span>
       </div>
-      <div className={'card ' + tint}>
+      <div className={'card ' + tint + (live ? ' islive' : '') + (m.lifecycle === 'FINAL' ? ' isfinal' : '')}>
         <TeamHalf m={m} side={m.me} mirror={false} accent={a} label={toPlayLabel(m, m.me)} />
         <div className="vs">VS</div>
         <TeamHalf m={m} side={m.opp} mirror accent={b} label={toPlayLabel(m, m.opp)} />
@@ -46,7 +49,7 @@ export function Home({ hub }: { hub: Hub }) {
   const [outOpen, setOutOpen] = useState(false);
   const ms = hub.matchups
     .filter(m => filter === 'all' || (filter === 'live' && m.lifecycle === 'LIVE') || filter === m.platform)
-    .sort((x, y) => Number(y.lifecycle === 'LIVE') - Number(x.lifecycle === 'LIVE') || x.leagueName.localeCompare(y.leagueName));
+    .sort((x, y) => RANK[x.lifecycle] - RANK[y.lifecycle] || x.leagueName.localeCompare(y.leagueName));
   const winning = hub.matchups.filter(m => m.outcome === 'WINNING' || m.outcome === 'WON').length;
   const losing = hub.matchups.filter(m => m.outcome === 'LOSING' || m.outcome === 'LOST').length;
   const upcoming = hub.matchups.filter(m => m.lifecycle === 'SCHEDULED').length;
