@@ -9,7 +9,7 @@ export interface FeedChip { key: string; delta: number }           // key = matc
 export interface FeedEvent {
   id: string; ts: number; clock: string; side: Side;
   playerId: string; name: string; pos: string; team: string;
-  text: string; chips: FeedChip[]; top: number; tag: string; away: boolean;
+  text: string; chips: FeedChip[]; top: number; tag: string; away: boolean; base?: boolean;
 }
 interface PSnap { pts: number; stats?: Record<string, number>; name: string; pos: string; team: string; clock: string }
 interface LSnap { name: string; meTotal: number; opTotal: number; me: Record<string, PSnap>; op: Record<string, PSnap> }
@@ -97,6 +97,27 @@ export function diffSnapshots(prev: Snap, next: Snap, away: boolean): FeedEvent[
   return out.sort((a, b) => Math.abs(b.top) - Math.abs(a.top));
 }
 
+/** First look at a week: one entry per starter who already has points, so the feed is never blank mid-slate. */
+export function baselineEvents(snap: Snap): FeedEvent[] {
+  const byKey = new Map<string, FeedEvent>();
+  for (const [lk, l] of Object.entries(snap.leagues)) {
+    for (const side of ['me', 'op'] as const) {
+      for (const [pid, p] of Object.entries(l[side])) {
+        const pts = r2(p.pts);
+        if (Math.abs(pts) < 0.05) continue;
+        const id = `${snap.at}:base:${side}:${pid}`;
+        let ev = byKey.get(id);
+        if (!ev) { ev = { id, ts: snap.at, clock: p.clock, side, playerId: pid, name: p.name, pos: p.pos, team: p.team, text: 'Points so far', chips: [], top: 0, tag: '', away: false, base: true }; byKey.set(id, ev); }
+        ev.chips.push({ key: lk, delta: pts });
+        if (Math.abs(pts) > Math.abs(ev.top)) ev.top = pts;
+      }
+    }
+  }
+  const out = [...byKey.values()];
+  for (const e of out) e.chips.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  return out.sort((a, b) => Math.abs(b.top) - Math.abs(a.top));
+}
+
 /** Short, unique league codes from names: "Michigan Dynasty League" -> "MD". */
 export function leagueCodes(names: Record<string, string>): Record<string, string> {
   const STOP = new Set(['the', 'of', 'a', 'an', 'and', 'league', 'fantasy', 'football']);
@@ -114,7 +135,7 @@ export function leagueCodes(names: Record<string, string>): Record<string, strin
 }
 
 /** Newest first, capped. */
-export function addEvents(list: FeedEvent[], fresh: FeedEvent[], cap = 250): FeedEvent[] {
+export function addEvents(list: FeedEvent[], fresh: FeedEvent[], cap = 500): FeedEvent[] {
   return [...fresh, ...list].slice(0, cap);
 }
 export function filterEvents(list: FeedEvent[], side: 'both' | Side, leagueKey: string | null): FeedEvent[] {

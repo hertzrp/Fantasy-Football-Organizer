@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { addEvents, diffSnapshots, snapshot, type FeedEvent, type Snap } from './domain/feed';
+import { addEvents, baselineEvents, diffSnapshots, snapshot, type FeedEvent, type Snap } from './domain/feed';
 import { mockFeed } from './mock';
 import { MOCK, type Hub } from './state';
 
@@ -39,7 +39,7 @@ export function useFeed(hub: Hub): FeedEvent[] {
     const next = snapshot(hub.matchups, hub.week, hub.updatedAt);
     const prev = snapRef.current;
     let list = evRef.current;
-    if (prev && prev.week !== next.week) list = [];                 // new week, new feed
+    if (!prev || prev.week !== next.week || list.length === 0) list = baselineEvents(next); // first look at a week: start from points so far
     if (prev && prev.week === next.week && next.at > prev.at) {
       const fresh = diffSnapshots(prev, next, away.current);
       if (fresh.length) { list = addEvents(list, fresh); }

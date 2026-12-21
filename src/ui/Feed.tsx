@@ -52,6 +52,7 @@ export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now:
   const timeline = () => shown.map((e, i) => (
     <div key={e.id} className={`frow ${e.side}`}>
       {e.away && !shown[i - 1]?.away && <div className="awayline">While you were away</div>}
+      {e.base && !shown[i - 1]?.base && <div className="awayline base">Points so far this week</div>}
       {row(e)}
     </div>
   ));

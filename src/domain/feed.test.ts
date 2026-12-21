@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addEvents, describePlay, diffSnapshots, filterEvents, leagueCodes, netOf, type Snap } from './feed';
+import { addEvents, baselineEvents, describePlay, diffSnapshots, filterEvents, leagueCodes, netOf, type Snap } from './feed';
 
 const P = (pts: number, clock = 'Q3 4:12', stats?: Record<string, number>, name = 'M. Okafor') => ({ pts, stats, name, pos: 'RB', team: 'SEA', clock });
 const L = (name: string, meTotal: number, opTotal: number, me: Record<string, ReturnType<typeof P>>, op: Record<string, ReturnType<typeof P>> = {}) => ({ name, meTotal, opTotal, me, op });
@@ -76,5 +76,15 @@ describe('helpers', () => {
     expect(f[0].top).toBe(1);
     expect(netOf(f)).toBe(3);
     expect(addEvents(list, list, 4)).toHaveLength(4);
+  });
+});
+
+describe('baselineEvents', () => {
+  it('lists scoring starters once, merges leagues, skips zeros', () => {
+    const snap = S(5, { A: L('Alpha', 0, 0, { p1: P(7.5), p2: P(0) }, { q1: P(3, 'Final') }), B: L('Beta', 0, 0, { p1: P(7.5) }) });
+    const ev = baselineEvents(snap);
+    expect(ev).toHaveLength(2);
+    expect(ev[0]).toMatchObject({ side: 'me', top: 7.5, base: true, text: 'Points so far' });
+    expect(ev[0].chips).toHaveLength(2);
   });
 });
