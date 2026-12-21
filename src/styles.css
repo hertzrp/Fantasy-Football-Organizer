@@ -164,3 +164,34 @@ code{font-family:ui-monospace,Consolas,monospace;color:#C5CFEF}
 .ls-team b.up{color:var(--win)}.ls-team b.down{color:var(--lose)}
 .ftl .awayline.base{color:var(--muted)}
 .fnote{font-size:11.5px;color:var(--dim);font-weight:600}
+
+/* Phone layout flows as one column; the wrappers add nothing there. */
+.homebar,.cards{display:contents}
+.skeleton{grid-column:1/-1}
+
+/* Computer layout: top bar, one-page grid of matchups, no scrolling for a normal set of leagues. */
+@media (min-width:900px){
+  .app{position:relative;max-width:760px;padding-bottom:28px;display:flex;flex-direction:column}
+  .app.route-home{max-width:1260px}
+  .nav{order:-1;position:static;justify-content:flex-start;gap:6px;padding:14px 28px 0;background:none}
+  .nav::before{display:none}
+  .nav a{flex:none;flex-direction:row;gap:8px;max-width:none;min-height:40px;padding:0 16px;border-radius:999px;font-size:12px;letter-spacing:.4px}
+  .nav a.on{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line)}
+  .nav a svg{width:20px;height:20px}
+  .pad-top{padding:12px 28px 0;gap:14px}
+  .pill.status{position:absolute;top:18px;right:28px}
+  .homebar{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .homebar .head h1{font-size:26px}
+  .homebar .weeknav{margin:0;font-size:15px}
+  .homebar .tiles{margin-left:auto;gap:8px}
+  .homebar .tile{display:flex;align-items:baseline;gap:8px;padding:8px 14px;border-radius:14px}
+  .homebar .tile b{font-size:20px}
+  .homebar .chips{overflow:visible}
+  .homebar .fchip{min-height:38px;padding:0 14px}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;align-items:start}
+  .cards .card{padding:12px 12px}
+  .espnnote,.note,.outwrap{max-width:none}
+}
+@media (min-width:1180px){
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

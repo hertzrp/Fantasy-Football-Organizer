@@ -29,7 +29,7 @@ export default function App() {
   const status = hub.error ? `Offline · showing data from ${ago(hub.updatedAt, now)}` : hub.updatedAt ? `Live · ${ago(hub.updatedAt, now)}` : 'Loading…';
 
   return (
-    <div className="app">
+    <div className={'app route-' + route}>
       <div className="pad-top">
         <div className={'pill status' + (hub.error ? ' warn' : '')} role="status"><span className={'dot' + (hub.error ? ' off' : ' pulse')} />{status}</div>
         {route === 'detail' ? (m ? <Detail m={m} /> : <div className="empty"><h2>{hub.loading ? 'Loading…' : 'Matchup not found'}</h2><a className="btn" href="#/">Back to matchups</a></div>)

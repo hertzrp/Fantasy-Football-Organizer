@@ -61,6 +61,7 @@ export function Home({ hub }: { hub: Hub }) {
 
   return (
     <>
+      <div className="homebar">
       <div className="head">
         <div><div className="kicker">{hub.week ? phaseLabel : ''}</div><h1>Matchups</h1></div>
       </div>
@@ -80,13 +81,16 @@ export function Home({ hub }: { hub: Hub }) {
           </button>
         ))}
       </div>
+      </div>
 
+      <div className="cards">
       {hub.loading && hub.matchups.length === 0 && <div className="skeleton">{[0, 1, 2].map(i => <div key={i} className="sk" />)}</div>}
       {ms.map(m => <Card key={m.key} m={m} />)}
       {filter === 'all' && check.map(d => (
         <div className="bye" key={d.leagueId}><span className="chip warn">CHECK</span><span className="league">{d.leagueName}</span><span className="muted">{d.note}</span></div>
       ))}
       {filter === 'all' && byes.map(d => <ByeCard key={d.leagueId} d={d} />)}
+      </div>
       {empty && <div className="empty"><h2>Season complete</h2><p>No active matchups. Next season's leagues appear here by themselves when they open. Nothing to set up again.</p></div>}
 
       {out.length > 0 && (
