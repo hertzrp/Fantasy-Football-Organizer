@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Sleeper-first app: eligibility engine, live stat-feed scoring, mobile UI, PWA/offline, sample-data mode (?mock=1).
+- ESPN: Cloudflare Worker (encrypted login store, origin lock, league auto-discovery), Chrome/Edge connector extension, ESPN matchup reader. Off until `WORKER_URL` is set.
+- GitHub Pages deploy workflow (tests gate the build). ADR-0005.
+
+## Unreleased
 
 ### Added
 - Planning documents: approach (v0.3), requirements, ADR-0001 to ADR-0003.

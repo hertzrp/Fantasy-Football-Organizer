@@ -1,0 +1,13 @@
+name = "fantasy-hub-espn"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://hertzrp.github.io"   # exactly the origin of the deployed site
+
+[[kv_namespaces]]
+binding = "ESPN_KV"
+id = "REPLACE_WITH_KV_ID"   # wrangler kv namespace create ESPN_KV
+
+# Secrets (never in this file): wrangler secret put ENC_KEY  (32 random bytes, base64)
+#                               wrangler secret put CONNECT_TOKEN  (long random string)

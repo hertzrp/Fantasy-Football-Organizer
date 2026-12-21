@@ -2,7 +2,7 @@
 
 One page that tracks every active fantasy football matchup across Sleeper and ESPN: green when winning, red when losing, click through for the full roster view (starters, bench, IR/reserve, taxi).
 
-**Status:** planning. No application code yet. Nothing here is approved until marked so in `docs/requirements.md`.
+**Status:** Sleeper support is built and tested. ESPN support is built but unproven against a real account and stays off until the Cloudflare Worker address is set (see `docs/runbooks/deploy.md`). Requirements are approved only when marked so in `docs/requirements.md`.
 
 ## Documents
 
@@ -11,6 +11,7 @@ One page that tracks every active fantasy football matchup across Sleeper and ES
 | `docs/approach.md` | Architecture, status model, real-time strategy, phases, risks, open decisions |
 | `docs/requirements.md` | Numbered requirements, the source of truth |
 | `docs/solution-design.md` | The developed solution: components, provider contract, polling, Worker contract, states |
+| `docs/runbooks/deploy.md` | Deploying the site, the ESPN Worker and the connector extension |
 | `docs/runbooks/espn-renewal.md` | Exactly what gets renewed, when, and by whom |
 | `docs/research/espn-prior-art.md` | What already exists on GitHub for ESPN, and what we reuse |
 | `docs/adr/` | One file per architectural decision |
