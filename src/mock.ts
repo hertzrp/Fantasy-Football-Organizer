@@ -1,3 +1,4 @@
+import { diffSnapshots, snapshot, type FeedEvent } from './domain/feed';
 import type { Game, LeagueDecision, MatchupView, PlayerLine, Side, SlotLine } from './domain/types';
 import { lifecycleOf, outcomeOf, projFinal } from './providers/sleeper/normalize';
 
@@ -45,4 +46,34 @@ export function mockHub() {
     { leagueId: '8', leagueName: 'Old Crew 2025', platform: 'sleeper', visibility: 'HIDE', reason: 'PRIOR_SEASON', phase: null, note: 'League is from 2025.' },
   ];
   return { matchups, decisions, week: 15, season: '2026', updatedAt: Date.now(), loading: false, error: null, stale: false };
+}
+
+/** Sample feed for ?mock=1: runs the real diff engine over a few nudged copies of the sample hub. */
+export function mockFeed(): FeedEvent[] {
+  const base = mockHub();
+  const now = Date.now();
+  const rounds: [number, 'me' | 'op', number, number][][] = [
+    [[0, 'me', 2, 1.4], [1, 'me', 2, 1.4], [2, 'op', 1, -0.5]],
+    [[0, 'op', 3, 6.0], [3, 'op', 0, 0.8]],
+    [[1, 'me', 4, -2.0], [0, 'me', 0, 0.4], [1, 'op', 2, 2.5]],
+    [[2, 'me', 3, 3.2], [0, 'op', 1, 1.0]],
+  ];
+  const cur = structuredClone(base.matchups);
+  let prev = snapshot(cur, base.week, now - rounds.length * 90_000);
+  let all: FeedEvent[] = [];
+  rounds.forEach((r, i) => {
+    for (const [mi, who, si, d] of r) {
+      const side = who === 'me' ? cur[mi].me : cur[mi].opp;
+      const pl = side.starters[si]?.player;
+      if (!pl) continue;
+      const st = pl.stats ?? {};
+      pl.stats = d < 0 ? { ...st, fum_lost: (st.fum_lost ?? 0) + 1 } : d >= 6 ? { ...st, rec: (st.rec ?? 0) + 1, rec_yd: (st.rec_yd ?? 0) + 34, rec_td: (st.rec_td ?? 0) + 1 } : { ...st, rec: (st.rec ?? 0) + 1, rec_yd: (st.rec_yd ?? 0) + Math.round(d * 10) };
+      pl.pts = Math.round(((pl.pts ?? 0) + d) * 100) / 100;
+      side.pts = Math.round((side.pts + d) * 100) / 100;
+    }
+    const next = snapshot(cur, base.week, now - (rounds.length - 1 - i) * 90_000);
+    all = [...diffSnapshots(prev, next, false), ...all];
+    prev = next;
+  });
+  return all;
 }

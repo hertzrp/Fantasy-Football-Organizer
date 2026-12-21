@@ -36,7 +36,7 @@ export function line(id: string, entry: SMatchup, ctx: Ctx): PlayerLine {
   let pts = entry.players_points?.[id] ?? null;
   const st = ctx.stats[id];
   if (game.state === 'in' && st) pts = calcPoints(st, ctx.scoring);
-  return { id, name, pos, team, game, pts, proj: ctx.proj[id] ?? null };
+  return { id, name, pos, team, game, pts, proj: ctx.proj[id] ?? null, ...(st ? { stats: st } : {}) };
 }
 
 /** Team total = sum of starters. Falls back to Sleeper's own total when no player line is available. */

@@ -15,6 +15,7 @@ export interface Game { state: GameState; detail: string }
 export interface PlayerLine {
   id: string; name: string; pos: string; team: string;
   game: Game; pts: number | null; proj: number | null;
+  stats?: Record<string, number>; // live stat line (Sleeper only); used to word feed entries, never cached
 }
 export interface SlotLine { slot: string; player: PlayerLine | null }
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Feed tab**: live feed of every points change across all leagues. Mine on the left, opponents on the right; green for gains, red for losses. Feed/Split switch, Both/Mine/Opponents and per-league filters, a score header for the selected league, and a "while you were away" catch-up. Built by comparing each poll with the last, so it adds no extra requests.
 - Sleeper-first app: eligibility engine, live stat-feed scoring, mobile UI, PWA/offline, sample-data mode (?mock=1).
 - ESPN: Cloudflare Worker (encrypted login store, origin lock, league auto-discovery), Chrome/Edge connector extension, ESPN matchup reader. Off until `WORKER_URL` is set.
 - GitHub Pages deploy workflow (tests gate the build). ADR-0005.
