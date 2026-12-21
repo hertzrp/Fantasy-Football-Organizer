@@ -163,3 +163,4 @@ code{font-family:ui-monospace,Consolas,monospace;color:#C5CFEF}
 .ls-team b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff}
 .ls-team b.up{color:var(--win)}.ls-team b.down{color:var(--lose)}
 .ftl .awayline.base{color:var(--muted)}
+.fnote{font-size:11.5px;color:var(--dim);font-weight:600}

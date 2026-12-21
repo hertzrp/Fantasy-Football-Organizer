@@ -75,5 +75,6 @@ export function mockFeed(): FeedEvent[] {
     all = [...diffSnapshots(prev, next, false), ...all];
     prev = next;
   });
-  return all;
+  const LINES = ['J.Love pass short left to C.Brooks for 11 yards, TOUCHDOWN.', 'M.Willis pass deep middle to K.Coleman to GB 22 for 38 yards (J.Rodriguez).', 'J.Jacobs up the middle to MIA 37 for 2 yards (Z.Anderson; C.Robinson).', 'T.Smack 42 yard field goal is GOOD, Center-M.Orzech.', 'M.Willis pass short right to D.Pruitt to DET 40 for 9 yards (K.Cooper).'];
+  return all.map((e, i) => ({ ...e, play: true, text: LINES[i % LINES.length], clock: `Q${1 + (i % 4)} ${10 - i}:${12 + i}` }));
 }

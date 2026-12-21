@@ -3,7 +3,8 @@ import { getJson } from './http';
 import { cached } from './cache';
 
 /** Live NFL game state per team, from ESPN's public scoreboard (no login, CORS-open). Keyed by Sleeper-style team code. */
-interface ScoreEvent {
+export interface ScoreEvent {
+  id?: string;
   date: string;
   status: { displayClock: string; period: number; type: { state: 'pre' | 'in' | 'post'; shortDetail: string } };
   competitions: { competitors: { team: { abbreviation: string } }[] }[];
@@ -33,9 +34,10 @@ export function parseScoreboard(events: ScoreEvent[]): Record<string, Game> {
   return out;
 }
 
-export const loadGames = (week: number): Promise<Record<string, Game>> => cached(`games:${week}`, 5000, () => fetchGames(week));
-async function fetchGames(week: number): Promise<Record<string, Game>> {
+/** One scoreboard request per 5 s, shared by game state and the play-by-play loader. */
+export const loadScoreboard = (week: number): Promise<ScoreEvent[]> => cached(`scoreboard:${week}`, 5000, async () => {
   const j = await getJson<{ events: ScoreEvent[] }>(
     `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${week}&seasontype=2`, 10000, 1, true);
-  return parseScoreboard(j.events ?? []);
-}
+  return j.events ?? [];
+});
+export const loadGames = async (week: number): Promise<Record<string, Game>> => parseScoreboard(await loadScoreboard(week));

@@ -9,7 +9,7 @@ export interface FeedChip { key: string; delta: number }           // key = matc
 export interface FeedEvent {
   id: string; ts: number; clock: string; side: Side;
   playerId: string; name: string; pos: string; team: string;
-  text: string; chips: FeedChip[]; top: number; tag: string; away: boolean; base?: boolean;
+  text: string; chips: FeedChip[]; top: number; tag: string; away: boolean; base?: boolean; play?: boolean;
 }
 interface PSnap { pts: number; stats?: Record<string, number>; name: string; pos: string; team: string; clock: string }
 interface LSnap { name: string; meTotal: number; opTotal: number; me: Record<string, PSnap>; op: Record<string, PSnap> }

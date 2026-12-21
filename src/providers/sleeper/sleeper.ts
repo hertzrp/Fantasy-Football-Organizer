@@ -14,10 +14,10 @@ const STAT_POS = [...POS, 'DL', 'LB', 'DB']; // IDP leagues too
 const soft = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 
 /* ---------- players database (about 5 MB once, cached for the day) ---------- */
-async function loadPlayers(): Promise<PlayerDb> {
+export async function loadPlayers(): Promise<PlayerDb> {
   const day = new Date().toISOString().slice(0, 10);
   try {
-    const raw = localStorage.getItem('fh.players.v1');
+    const raw = localStorage.getItem('fh.players.v2');
     if (raw) { const c = JSON.parse(raw); if (c.day === day) return c.data as PlayerDb; }
   } catch { /* ignore */ }
   return cached('players', 3600_000, async () => {
@@ -26,9 +26,9 @@ async function loadPlayers(): Promise<PlayerDb> {
     for (const [id, p] of Object.entries(all)) {
       const pos = p.position ?? '?';
       const nm = pos === 'DEF' ? `${id} D/ST` : `${(p.first_name ?? '?')[0]}. ${p.last_name ?? id}`;
-      out[id] = [nm, pos, p.team ?? ''];
+      out[id] = [nm, pos, p.team ?? '', (p.first_name ?? '').slice(0, 2).toLowerCase()];
     }
-    try { localStorage.setItem('fh.players.v1', JSON.stringify({ day, data: out })); } catch { /* storage full: fine */ }
+    try { localStorage.setItem('fh.players.v2', JSON.stringify({ day, data: out })); } catch { /* storage full: fine */ }
     return out;
   });
 }

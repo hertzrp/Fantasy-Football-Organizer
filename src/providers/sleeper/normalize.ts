@@ -1,7 +1,7 @@
 import type { Game, Lifecycle, MatchupView, Outcome, Phase, PlayerLine, Side, SlotLine } from '../../domain/types';
 import type { SLeague, SMatchup, SRoster, SUser } from './types';
 
-export type PlayerDb = Record<string, [string, string, string]>; // id -> [display name, position, team]
+export type PlayerDb = Record<string, [string, string, string, string?]>; // id -> [display name, position, team, first two letters of first name]
 export type Stats = Record<string, number>;
 export interface Ctx {
   players: PlayerDb; games: Record<string, Game>; proj: Record<string, number>; now: number;
@@ -118,5 +118,6 @@ export function buildMatchup(league: SLeague, me: SRoster, rosters: SRoster[], u
     key: `sleeper:${league.league_id}`, platform: 'sleeper', leagueId: league.league_id, leagueName: league.name.trim(),
     phase, lifecycle, outcome: outcomeOf(lifecycle, a.pts, b.pts), margin: Math.round(Math.abs(a.pts - b.pts) * 100) / 100,
     me: a, opp: b, updatedAt: ctx.now,
+    scoring: Object.fromEntries(Object.entries(ctx.scoring).filter(([, v]) => typeof v === 'number')) as Record<string, number>,
   };
 }

@@ -29,6 +29,7 @@ export interface MatchupView {
   key: string; platform: Platform; leagueId: string; leagueName: string;
   phase: Phase; lifecycle: Lifecycle; outcome: Outcome; margin: number;
   me: Side; opp: Side; updatedAt: number;
+  scoring?: Record<string, number>; // this league's numeric scoring rules (Sleeper); used to price plays in the feed
 }
 
 export interface BracketMatch {

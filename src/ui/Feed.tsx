@@ -113,6 +113,7 @@ export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now:
           </a>
         );
       })()}
+      {events.some(e => e.play) && <div className="fnote">Points on plays are estimates from your league scoring. Official totals are on Matchups.</div>}
       {filtered && <div className="fnet">{shown.length} {shown.length === 1 ? 'play' : 'plays'} · net <b className={tone(netOf(shown))}>{sgn(netOf(shown))}</b></div>}
 
       {shown.length === 0 ? (
