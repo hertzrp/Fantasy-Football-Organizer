@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { filterEvents, leagueCodes, netOf, type FeedEvent, type Side as FeedSide } from '../domain/feed';
+import { filterEvents, leagueCodes, type FeedEvent, type Side as FeedSide } from '../domain/feed';
 import type { Hub } from '../state';
 import { POS_COLOR } from './bits';
 
@@ -7,6 +7,7 @@ type Who = 'both' | FeedSide;
 type View = 'feed' | 'split';
 const VIEW_KEY = 'fh.feedview.v1';
 const sgn = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2);
+const sum = (l: FeedEvent[], side: FeedSide) => Math.round(l.filter(e => e.side === side).reduce((t, e) => t + e.top, 0) * 100) / 100;
 const tone = (n: number) => (n > 0 ? 'up' : n < 0 ? 'down' : '');
 const ago = (t: number, now: number) => { const s = Math.max(0, Math.round((now - t) / 1000)); return s < 10 ? 'now' : s < 60 ? `${s}s` : s < 3600 ? `${Math.round(s / 60)}m` : `${Math.round(s / 3600)}h`; };
 
@@ -59,7 +60,7 @@ export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now:
   const mine = shown.filter(e => e.side === 'me'), opp = shown.filter(e => e.side === 'op');
   const col = (title: string, list: FeedEvent[], cls: string) => (
     <div className={`fcol ${cls}`}>
-      <h3>{title} <span>{list.length}</span></h3>
+      <h3>{title} <span>{list.length} {list.length === 1 ? 'play' : 'plays'}</span></h3>
       {list.length === 0 ? <p className="fempty">Nothing yet</p> : list.map(row)}
     </div>
   );
@@ -114,7 +115,13 @@ export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now:
         );
       })()}
       {events.some(e => e.play) && <div className="fnote">Points on plays are estimates from your league scoring. Official totals are on Matchups.</div>}
-      {filtered && <div className="fnet">{shown.length} {shown.length === 1 ? 'play' : 'plays'} · net <b className={tone(netOf(shown))}>{sgn(netOf(shown))}</b></div>}
+      {filtered && (
+        <div className="fnet">
+          {shown.length} {shown.length === 1 ? 'play' : 'plays'}
+          {activeLeague && who !== 'op' && <> · Mine <b className="up">{sgn(sum(shown, 'me'))}</b></>}
+          {activeLeague && who !== 'me' && <> · Opponents <b className="up">{sgn(sum(shown, 'op'))}</b></>}
+        </div>
+      )}
 
       {shown.length === 0 ? (
         <div className="empty">

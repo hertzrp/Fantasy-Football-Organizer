@@ -100,6 +100,36 @@ describe('parsePlay (ESPN quirks found in real games)', () => {
   });
 });
 
+describe('first downs, long plays and bonuses', () => {
+  it('first down only when the yards reach the distance (a touchdown is scored, not a first down)', () => {
+    expect(parsePlay('J.Wright left end to MIA 16 for 6 yards (E.Williams).', 'Rush', 'MIA', 5)[0].stats.rush_fd).toBe(1);
+    expect(parsePlay('J.Wright left end to MIA 16 for 4 yards (E.Williams).', 'Rush', 'MIA', 5)[0].stats.rush_fd).toBeUndefined();
+  });
+  it('tags long catches and touchdown length tiers', () => {
+    const r = parsePlay('(Shotgun) J.Allen pass short left to K.Shakir for 55 yards, TOUCHDOWN.', 'Passing Touchdown', 'BUF', 10);
+    expect(r[1].stats).toMatchObject({ rec_td: 1, rec_40p: 1, rec_td_40p: 1, rec_td_50p: 1 });
+    expect(r[0].stats).toMatchObject({ pass_cmp_40p: 1, pass_td_40p: 1, pass_td_50p: 1 });
+    expect(parsePlay('J.Allen pass deep middle to D.Moore to CHI 34 for 35 yards (E.Hicks).', 'Pass Reception', 'BUF', 10)[1].stats.rec_30_39).toBe(1);
+  });
+});
+
+describe('playHits bonuses', () => {
+  const mkPlay = (id: number, text: string, type: string): RawPlay => ({ id: String(id), text, type, team: 'BUF', period: 1, clock: '1:00', at: id * 1000, seq: id, game: 'g', dist: 20 });
+  const tgt = (pos: string, scoring: Record<string, number>): Target => ({ leagueKey: 'L', side: 'me', playerId: 'p', name: 'D. Moore', pos, team: 'BUF', scoring });
+  it('awards the 100-yard bonus once, on the play that crosses it', () => {
+    const plays = [mkPlay(1, 'J.Allen pass short left to D.Moore to CHI 40 for 60 yards (E.Hicks).', 'Pass Reception'), mkPlay(2, 'J.Allen pass short left to D.Moore to CHI 10 for 45 yards (E.Hicks).', 'Pass Reception'), mkPlay(3, 'J.Allen pass short left to D.Moore to CHI 5 for 5 yards (E.Hicks).', 'Pass Reception')];
+    const idx = new Map<string, Target[]>([[targetKey('BUF', 'd|moore'), [tgt('WR', { rec_yd: 0.1, bonus_rec_yd_100: 3 })]]]);
+    const hits = playHits(plays, idx).sort((a, b) => a.seq - b.seq);
+    expect(hits.map(h => h.chips[0].delta)).toEqual([6, 7.5, 0.5]);   // 60*.1 | 45*.1 + 3 bonus | 5*.1
+  });
+  it('adds the per-catch tight-end premium only for tight ends', () => {
+    const play = mkPlay(1, 'J.Allen pass short left to D.Moore to CHI 40 for 6 yards (E.Hicks).', 'Pass Reception');
+    const sc = { rec: 1, bonus_rec_te: 0.75 };
+    expect(playHits([play], new Map([[targetKey('BUF', 'd|moore'), [tgt('TE', sc)]]]))[0].chips[0].delta).toBe(1.75);
+    expect(playHits([play], new Map([[targetKey('BUF', 'd|moore'), [tgt('WR', sc)]]]))[0].chips[0].delta).toBe(1);
+  });
+});
+
 describe('playHits', () => {
   const sc = { rec: 1, rec_yd: 0.1, rec_td: 6, pass_yd: 0.04, pass_td: 4 };
   const tg = (side: 'me' | 'op', leagueKey: string, pid: string, name: string, pos: string, scoring: Record<string, number> = sc): Target => ({ leagueKey, side, playerId: pid, name, pos, team: 'GB', scoring });

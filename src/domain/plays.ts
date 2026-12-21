@@ -6,7 +6,7 @@ import { calcPoints } from '../providers/sleeper/normalize';
  * never guessed, so a play is either right or absent. Defences and return plays are not covered yet.
  */
 export interface ParsedStat { nameKey: string; stats: Record<string, number> }
-export interface RawPlay { id: string; text: string; type: string; team: string; period: number; clock: string; at: number; seq: number; game: string }
+export interface RawPlay { dist?: number; id: string; text: string; type: string; team: string; period: number; clock: string; at: number; seq: number; game: string }
 
 const N = "([A-Z][a-z]?\\.[A-Za-z'’\\-]+\\.?(?: [A-Z][A-Za-z'’\\-]+\\.?)?)";
 const CANCELS = /Holding|Interference|Ineligible|Illegal (?:Formation|Shift|Motion|Forward|Touching|Use of Hands|Block)|False Start|Chop Block|Tripping|Intentional Grounding|Delay of Game/i;
@@ -24,6 +24,17 @@ const yards = (t: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 const fgBucket = (y: number) => (y < 20 ? '0_19' : y < 30 ? '20_29' : y < 40 ? '30_39' : y < 50 ? '40_49' : '50p');
+/** First down and long-play bonuses that depend on one play's yardage. Keys follow Sleeper's stat names. */
+const fd = (y: number, td: number, dist?: number) => (!td && dist != null && y >= dist ? 1 : 0);
+function longPlay(kind: 'pass' | 'rec' | 'rush', y: number, td: number): Record<string, number> {
+  const o: Record<string, number> = {};
+  if (kind === 'rec' && y >= 30 && y <= 39) o.rec_30_39 = 1;
+  if (kind === 'rec' && y >= 20 && y <= 29) o.rec_20_29 = 1;
+  if (y >= 40) o[`${kind}${kind === 'pass' ? '_cmp' : ''}_40p`] = 1;
+  if (td && y >= 40) o[`${kind}_td_40p`] = 1;
+  if (td && y >= 50) o[`${kind}_td_50p`] = 1;
+  return o;
+}
 const add = (out: ParsedStat[], name: string, stats: Record<string, number>) => { const k = nameKey(name); if (k) out.push({ nameKey: k, stats }); };
 
 /** Strips lead-ins, replay-review notes and the two-point try that ESPN appends to touchdown plays. */
@@ -41,7 +52,7 @@ function tidy(text: string): string {
   return t.replace(/^(?:\([^)]*\)\s*)+/, '');
 }
 
-export function parsePlay(text: string, type: string, offense: string): ParsedStat[] {
+export function parsePlay(text: string, type: string, offense: string, dist?: number): ParsedStat[] {
   const out: ParsedStat[] = [];
   if (/No Play|NULLIFIED/i.test(text)) return out;
   const pen = text.match(/PENALTY on ([A-Z]{2,3})-[^,]*, ([^,]*), \d+ yards?, enforced at /);
@@ -63,15 +74,15 @@ export function parsePlay(text: string, type: string, offense: string): ParsedSt
     } else {
       const rc = rest.match(new RegExp(`to ${N}`)); const y = yards(rest);
       if (rc && y != null) {
-        add(out, passer[1], { pass_att: 1, pass_cmp: 1, pass_yd: y, ...(td ? { pass_td: 1 } : {}) });
+        add(out, passer[1], { pass_att: 1, pass_cmp: 1, pass_yd: y, ...(td ? { pass_td: 1 } : {}), ...(fd(y, td, dist) ? { pass_fd: 1 } : {}), ...longPlay('pass', y, td) });
         carrier = rc[1];
-        add(out, rc[1], { rec: 1, rec_tgt: 1, rec_yd: y, ...(td ? { rec_td: 1 } : {}) });
+        add(out, rc[1], { rec: 1, rec_tgt: 1, rec_yd: y, ...(td ? { rec_td: 1 } : {}), ...(fd(y, td, dist) ? { rec_fd: 1 } : {}), ...longPlay('rec', y, td) });
       }
     }
   } else if (isRush) {
     const r = t.match(new RegExp(`^${N} `)); const y = yards(t);
     if (r && y != null) carrier = r[1];
-    if (r && y != null) add(out, r[1], { rush_att: 1, rush_yd: y, ...(td ? { rush_td: 1 } : {}) });
+    if (r && y != null) add(out, r[1], { rush_att: 1, rush_yd: y, ...(td ? { rush_td: 1 } : {}), ...(fd(y, td, dist) ? { rush_fd: 1 } : {}), ...longPlay('rush', y, td) });
   } else if (/sacked/.test(t)) {
     const r = t.match(new RegExp(`^${N} sacked`)); if (r) { carrier = r[1]; add(out, r[1], { pass_sack: 1 }); }
   } else if (/^Field Goal/i.test(type)) {
@@ -100,18 +111,37 @@ export const targetKey = (team: string, nameK: string) => `${team}|${nameK}`;
 export interface PlayHit { id: string; at: number; seq: number; clock: string; text: string; side: 'me' | 'op'; playerId: string; name: string; pos: string; team: string; chips: { key: string; delta: number }[] }
 
 /** Turns raw plays into feed rows for the players that are actually in Mac's matchups. Zero-point plays are left out. */
+const THRESHOLDS: [string, string, number][] = [
+  ['bonus_rec_yd_100', 'rec_yd', 100], ['bonus_rec_yd_200', 'rec_yd', 200],
+  ['bonus_rush_yd_100', 'rush_yd', 100], ['bonus_rush_yd_200', 'rush_yd', 200],
+  ['bonus_pass_yd_300', 'pass_yd', 300], ['bonus_pass_yd_400', 'pass_yd', 400],
+  ['bonus_pass_cmp_25', 'pass_cmp', 25],
+];
+const R2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Turns raw plays into feed rows for the players that are actually in Mac's matchups. Zero-point plays are left out. */
 export function playHits(plays: RawPlay[], index: Map<string, Target[]>): PlayHit[] {
   const hits = new Map<string, PlayHit>();
-  for (const p of plays) {
-    for (const ps of parsePlay(p.text, p.type, p.team)) {
+  const cum = new Map<string, Record<string, number>>();       // running game totals, to award 100/200/300-yard bonuses once
+  const ordered = [...plays].sort((a, b) => (a.game < b.game ? -1 : a.game > b.game ? 1 : a.seq - b.seq));
+  for (const p of ordered) {
+    for (const ps of parsePlay(p.text, p.type, p.team, p.dist)) {
+      const ck = `${p.game}|${p.team}|${ps.nameKey}`;
+      const tot = cum.get(ck) ?? {};
+      const stats = { ...ps.stats };
+      for (const [k, v] of Object.entries(ps.stats)) tot[k] = (tot[k] ?? 0) + v;
+      for (const [bonus, stat, at] of THRESHOLDS) if ((tot[stat] ?? 0) >= at && (tot[stat] ?? 0) - (ps.stats[stat] ?? 0) < at) stats[bonus] = 1;
+      cum.set(ck, tot);
       for (const tg of index.get(targetKey(p.team, ps.nameKey)) ?? []) {
-        const delta = calcPoints(ps.stats, tg.scoring);
+        const own = { ...stats };
+        if (own.rec) own[`bonus_rec_${tg.pos.toLowerCase()}`] = own.rec;       // per-catch premium for TE / RB / WR
+        const delta = calcPoints(own, tg.scoring);
         if (Math.abs(delta) < 0.005) continue;
         const id = `${p.game}:${p.id}:${tg.side}:${tg.playerId}`;
         let h = hits.get(id);
         if (!h) { h = { id, at: p.at, seq: p.seq, clock: `Q${p.period} ${p.clock}`, text: cleanText(p.text), side: tg.side, playerId: tg.playerId, name: tg.name, pos: tg.pos, team: tg.team, chips: [] }; hits.set(id, h); }
         const c = h.chips.find(x => x.key === tg.leagueKey);
-        if (c) c.delta = Math.round((c.delta + delta) * 100) / 100; else h.chips.push({ key: tg.leagueKey, delta });
+        if (c) c.delta = R2(c.delta + delta); else h.chips.push({ key: tg.leagueKey, delta });
       }
     }
   }

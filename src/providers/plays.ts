@@ -6,7 +6,7 @@ import { loadScoreboard } from './games';
 /** ESPN play-by-play, one request per game that has started and involves a team we care about. */
 interface Summary { drives?: { previous?: Drive[]; current?: Drive } }
 interface Drive { team?: { abbreviation?: string }; plays?: EspnPlay[] }
-interface EspnPlay { id: string; sequenceNumber?: string; text?: string; type?: { text?: string }; period?: { number?: number }; clock?: { displayValue?: string }; wallclock?: string }
+interface EspnPlay { id: string; sequenceNumber?: string; text?: string; type?: { text?: string }; period?: { number?: number }; clock?: { displayValue?: string }; wallclock?: string; start?: { distance?: number } }
 const FIX: Record<string, string> = { WSH: 'WAS' };
 
 export function flattenSummary(game: string, j: Summary): RawPlay[] {
@@ -17,7 +17,7 @@ export function flattenSummary(game: string, j: Summary): RawPlay[] {
     const team = FIX[ab] ?? ab;
     for (const p of d.plays ?? []) {
       if (!p.text) continue;
-      out.push({ id: p.id, text: p.text, type: p.type?.text ?? '', team, period: p.period?.number ?? 0, clock: p.clock?.displayValue ?? '', at: Date.parse(p.wallclock ?? '') || 0, seq: Number(p.sequenceNumber) || 0, game });
+      out.push({ id: p.id, text: p.text, type: p.type?.text ?? '', team, period: p.period?.number ?? 0, clock: p.clock?.displayValue ?? '', at: Date.parse(p.wallclock ?? '') || 0, dist: p.start?.distance, seq: Number(p.sequenceNumber) || 0, game });
     }
   }
   return out;
