@@ -63,6 +63,7 @@ export function Detail({ m }: { m: MatchupView }) {
         <TeamHalf m={m} side={m.opp} mirror accent={b} label={toPlayLabel(m, m.opp)} />
       </div>
       <div className="outline-line" style={{ color: lead ? 'var(--win)' : trail ? 'var(--lose)' : '#C5CFEF' }}>{lead ? '▲ ' : trail ? '▼ ' : ''}{outcomeText(m)}</div>
+      {m.phase === 'PLAYOFF' && <a className="btn bracketbtn" href={`#/b/${encodeURIComponent(m.key)}`}>View playoff bracket ›</a>}
       <div className="yet">
         <div><div>yet to play ({m.me.toPlay})</div><div className="c">{yet(m.me).join(', ')}</div></div>
         <div style={{ textAlign: 'right' }}><div>yet to play ({m.opp.toPlay})</div><div className="c">{yet(m.opp).join(', ')}</div></div>

@@ -8,11 +8,11 @@ import { buildEspnMatchup } from './normalize';
 import type { EMine, ELeague, EspnStatus } from './types';
 
 export interface EspnResult { status: EspnStatus; decisions: LeagueDecision[]; matchups: MatchupView[] }
-const VIEWS = 'mTeam,mRoster,mMatchup,mMatchupScore,mSettings';
+export const VIEWS = 'mTeam,mRoster,mMatchup,mMatchupScore,mSettings';
 
-class WorkerError extends Error { constructor(public code: string) { super(code); } }
+export class WorkerError extends Error { constructor(public code: string) { super(code); } }
 
-async function worker<T>(path: string): Promise<T> {
+export async function worker<T>(path: string): Promise<T> {
   let r: Response;
   try { r = await fetch(WORKER_URL + path, { cache: 'no-store' }); } catch { throw new WorkerError('network'); }
   if (!r.ok) {

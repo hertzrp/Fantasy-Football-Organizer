@@ -33,7 +33,7 @@ export interface MatchupView {
 }
 
 export interface BracketMatch {
-  m: number; r: number; w: number | null; l: number | null;
+  m: number; r: number; p?: number; w: number | null; l: number | null;
   t1: number | null; t2: number | null;
   t1_from?: { w?: number; l?: number }; t2_from?: { w?: number; l?: number };
 }

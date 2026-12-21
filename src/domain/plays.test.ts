@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nameKey, parsePlay, playHits, targetKey, type RawPlay, type Target } from './plays';
+import { cleanText, nameKey, parsePlay, playHits, targetKey, type RawPlay, type Target } from './plays';
 
 const P = (text: string, type: string, off = 'GB') => parsePlay(text, type, off);
 
@@ -149,5 +149,12 @@ describe('playHits', () => {
     const idx = new Map<string, Target[]>([[targetKey('GB', 'c|brooks'), [tg('me', 'L1', 'p1', 'C. Brooks', 'WR', { pass_yd: 0.04 })]]]);
     expect(playHits([play], idx)).toEqual([]);
     expect(playHits([play], new Map())).toEqual([]);
+  });
+});
+
+describe('cleanText', () => {
+  it('drops the injury-update tail ESPN appends to a play', () => {
+    expect(cleanText('K.Cousins pass short left to T.Hockenson for 3 yards (D.Barnes). ** Injury Update: MIN-A.Jones has returned to the game.'))
+      .toBe('K.Cousins pass short left to T.Hockenson for 3 yards (D.Barnes).');
   });
 });

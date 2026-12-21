@@ -140,7 +140,7 @@ code{font-family:ui-monospace,Consolas,monospace;color:#C5CFEF}
 .fe-more{display:flex;flex-direction:column;gap:3px;margin-top:6px;font-size:12.5px;font-weight:600;color:#C5CFEF}
 .fe-more span{display:flex;justify-content:space-between;gap:10px}
 .fe-more b{font-variant-numeric:tabular-nums}
-.fsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .fcol{display:flex;flex-direction:column;gap:8px;min-width:0}
 .fcol h3{margin:0 0 2px;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
 .fcol h3 span{color:var(--dim);margin-left:4px;text-transform:none;letter-spacing:0;font-weight:600}
@@ -203,3 +203,36 @@ code{font-family:ui-monospace,Consolas,monospace;color:#C5CFEF}
 .lc b{flex:none;font-weight:800}
 .fsplit .fe-chips{flex-direction:column;align-items:flex-start}
 .tk b{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+
+/* Playoff bracket */
+.bracketbtn{margin:2px 0 4px}
+.bstatus{align-self:center;background:var(--panel);border:1.5px solid var(--line);border-radius:999px;padding:7px 16px;font-size:13px;font-weight:800;color:#fff}
+.brk{display:flex;flex-direction:column;gap:6px}
+.bround{display:flex;flex-direction:column;gap:10px}
+.bgame{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.bgame.active{border-color:rgba(229,36,59,.55)}
+.bgame.waiting{opacity:.75;border-style:dashed}
+.bgh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#C5CFEF}
+.bgh i{font-style:normal;color:var(--dim);font-weight:600}
+.brow{display:flex;align-items:center;gap:10px;min-height:44px;border-radius:12px;padding:0 10px;border:1.5px solid transparent}
+.brow.mine{border-color:var(--neu);background:rgba(124,140,240,.1)}
+.brow.won .bname,.brow.won .bpts{color:var(--win)}
+.brow.lost{opacity:.6}
+.brow.tbd .bname{color:var(--dim);font-weight:600;font-style:italic}
+.bav{position:relative;width:28px;height:28px;border-radius:50%;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--muted);flex:none;overflow:hidden}
+.bav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:15px}
+.bwin{font-size:9px;font-weight:800;letter-spacing:.5px;color:var(--win)}
+.bpts{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+@media (min-width:900px){
+  .app.route-bracket{max-width:1180px}
+  .brk{flex-direction:row;align-items:flex-start;gap:20px}
+  .bround{flex:1;min-width:0}
+}
+
+/* Nothing in a feed card may be wider than the card: long play text and league names wrap or cut with "...". */
+.fe{min-width:0;max-width:100%;overflow:hidden}
+.fe-main,.fe-name,.fe-sub,.fe-tag{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.fe-chips{max-width:100%}
+.fsplit .fe-chips{width:100%}
+.fsplit .lc{max-width:100%}

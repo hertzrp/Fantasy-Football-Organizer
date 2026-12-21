@@ -147,4 +147,4 @@ export function playHits(plays: RawPlay[], index: Map<string, Target[]>): PlayHi
   }
   return [...hits.values()].sort((a, b) => b.at - a.at || b.seq - a.seq);
 }
-export const cleanText = (t: string) => tidy(t).replace(/\s+/g, ' ').replace(/ Penalty on .*$/i, '').slice(0, 140);
+export const cleanText = (t: string) => tidy(t).replace(/\s+/g, ' ').replace(/ Penalty on .*$/i, '').replace(/\s*\*\*\s*Injury Update:.*$/i, '').slice(0, 140);
