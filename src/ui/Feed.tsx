@@ -20,7 +20,7 @@ function Event({ e, names, now, open, onToggle }: { e: FeedEvent; names: Record<
         <span className="fe-sub">{e.text} · {e.team}{e.clock ? ` · ${e.clock}` : ''} · {ago(e.ts, now)}</span>
         {e.tag && <span className="fe-tag">{e.tag}</span>}
         <span className="fe-chips">
-          {e.chips.map(c => <span key={c.key} className={`lc ${tone(c.delta)}`} title={names[c.key]}><i>{names[c.key] ?? 'League'}</i><b>{sgn(c.delta)}</b></span>)}
+          {e.chips.map(c => <span key={c.key} className={`lc ${tone(c.delta)}`} title={names[c.key]}><i>{names[c.key] ?? 'League'}</i>{e.chips.length > 1 && <b>{sgn(c.delta)}</b>}</span>)}
         </span>
         {open && (
           <span className="fe-more">
