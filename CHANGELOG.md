@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Fix**: guillotine leagues now read as "Out" once your team is cut (or "Alive"), not "Check".
 - Cards and matchups now show **active** (in a game now) separately from **to play** (not kicked off).
 - **Tap a player** on a matchup to see the stats behind his points, under that league's scoring.
 - **Fix**: best ball "to play" count and projection now match the players in the lineup shown.

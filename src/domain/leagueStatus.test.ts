@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { leagueStatus } from './leagueStatus';
 import type { ReasonCode } from './types';
 
-const all: ReasonCode[] = ['ACTIVE_MATCHUP', 'PLAYOFF_BYE', 'BYE_WEEK', 'UNCLASSIFIED', 'CONSOLATION_ONLY', 'ELIMINATED', 'SEASON_COMPLETE', 'PRIOR_SEASON', 'NOT_STARTED_YET', 'ABANDONED_NEVER_STARTED', 'NOT_IN_LEAGUE'];
+const all: ReasonCode[] = ['ACTIVE_MATCHUP', 'PLAYOFF_BYE', 'BYE_WEEK', 'UNCLASSIFIED', 'CONSOLATION_ONLY', 'ELIMINATED', 'SEASON_COMPLETE', 'PRIOR_SEASON', 'NOT_STARTED_YET', 'ABANDONED_NEVER_STARTED', 'NOT_IN_LEAGUE', 'CHOPPED', 'GUILLOTINE_ALIVE'];
 
 describe('league wording', () => {
   it('never shows a raw code on screen', () => {

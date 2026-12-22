@@ -16,6 +16,8 @@ export interface EligibilityInput {
   hasMatchupThisWeek: boolean;
   winners: BracketMatch[] | null;
   losers: BracketMatch[] | null;
+  /** Set only for guillotine leagues, where the lowest score is cut each week and there is no bracket or opponent. */
+  guillotine?: { choppedWeek: number | null; hasPlayers: boolean; choppingStarted: boolean };
 }
 export interface Decision { visibility: Visibility; reason: ReasonCode; phase: Phase | null; note: string }
 
@@ -54,6 +56,14 @@ export function classify(i: EligibilityInput): Decision {
       : d('HIDE', 'NOT_STARTED_YET', null, 'League has not started yet.');
   }
   if (i.status === 'complete') return d('HIDE', 'SEASON_COMPLETE', null, 'League is marked complete.');
+
+  const g = i.guillotine;
+  if (g) {
+    // A cut team is marked with the week it went; its roster is also emptied.
+    return g.choppedWeek != null || (g.choppingStarted && !g.hasPlayers)
+      ? d('OUT', 'CHOPPED', null, g.choppedWeek != null ? `Cut in week ${g.choppedWeek}.` : 'Roster was cut from the guillotine league.')
+      : d('SHOW_DIM', 'GUILLOTINE_ALIVE', null, 'Still alive in a guillotine league.');
+  }
 
   const regular = i.playoffWeekStart > 0 && i.nflWeek < i.playoffWeekStart;
   if (regular) {

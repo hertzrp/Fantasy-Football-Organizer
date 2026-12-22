@@ -39,7 +39,7 @@ function ByeCard({ d }: { d: LeagueDecision }) {
     <div className="bye">
       <span className="chip outline">{d.platform === 'sleeper' ? 'Sleeper' : 'ESPN'}</span>
       <span className="league">{d.leagueName}</span>
-      <span className="muted">{d.reason === 'PLAYOFF_BYE' ? 'Bye · still alive' : 'Bye week'}</span>
+      <span className="muted">{d.reason === 'PLAYOFF_BYE' ? 'Bye · still alive' : d.reason === 'GUILLOTINE_ALIVE' ? 'Still alive · guillotine' : 'Bye week'}</span>
     </div>
   );
 }

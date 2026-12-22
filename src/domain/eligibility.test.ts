@@ -62,3 +62,16 @@ describe('eligibility: regular season', () => {
   it('dims a regular-season bye', () =>
     expect(run({ nflWeek: 8, hasMatchupThisWeek: false })).toMatchObject({ visibility: 'SHOW_DIM', reason: 'BYE_WEEK' }));
 });
+
+describe('eligibility: guillotine leagues', () => {
+  const g = (choppedWeek: number | null, hasPlayers: boolean, choppingStarted = true) =>
+    run({ winners: null, losers: null, playoffWeekStart: 0, hasMatchupThisWeek: true, guillotine: { choppedWeek, hasPlayers, choppingStarted } });
+  it('marks a cut team out, by the week mark or the emptied roster', () => {
+    expect(g(11, false)).toMatchObject({ visibility: 'OUT', reason: 'CHOPPED' });
+    expect(g(null, false)).toMatchObject({ visibility: 'OUT', reason: 'CHOPPED' });
+  });
+  it('keeps a surviving team, never as "Check"', () =>
+    expect(g(null, true)).toMatchObject({ visibility: 'SHOW_DIM', reason: 'GUILLOTINE_ALIVE' }));
+  it('does not cut anyone before the first chop', () =>
+    expect(g(null, false, false).visibility).toBe('SHOW_DIM'));
+});

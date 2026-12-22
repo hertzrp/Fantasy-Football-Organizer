@@ -82,6 +82,10 @@ export async function loadSleeper(userId: string, force = false): Promise<Sleepe
       leagueSeason: league.season, nflSeason: state.season, nflWeek: state.week, status: league.status,
       playoffWeekStart: Number(league.settings?.playoff_week_start ?? 0), myRosterId: me?.roster_id ?? null,
       hasMatchupThisWeek: !!mine, winners, losers,
+      // Sleeper league type 3 is guillotine.
+      guillotine: Number(league.settings?.type) === 3
+        ? { choppedWeek: me?.settings?.eliminated ?? null, hasPlayers: !!me?.players?.length, choppingStarted: Number(league.settings?.last_chopped_leg ?? 0) > 0 }
+        : undefined,
     });
     decisions.push({ leagueId: league.league_id, leagueName: league.name.trim(), platform: 'sleeper', visibility: dec.visibility, reason: dec.reason, phase: dec.phase, note: dec.note });
     if ((dec.visibility === 'SHOW' || dec.visibility === 'SHOW_DIM' || dec.visibility === 'CHECK') && me && mu) {
