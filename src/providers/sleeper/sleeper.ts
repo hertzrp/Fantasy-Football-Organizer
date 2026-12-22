@@ -1,4 +1,4 @@
-import { classify } from '../../domain/eligibility';
+import { classify, matchesFor } from '../../domain/eligibility';
 import type { BracketMatch, LeagueDecision, MatchupView } from '../../domain/types';
 import { getJson } from '../http';
 import { loadGames } from '../games';
@@ -43,11 +43,14 @@ export async function resolveUser(username: string): Promise<{ user_id: string; 
 
 export interface SleeperResult {
   season: string; week: number; decisions: LeagueDecision[]; matchups: MatchupView[]; gamesLive: boolean; gamesSoon: boolean;
+  /** Last week's games, kept for the live feed until the new week's first kickoff. Absent after that. */
+  feed?: { week: number; matchups: MatchupView[] };
 }
 
 let lastFull = 0;
 let activeIds: string[] = [];
 let known: { decisions: LeagueDecision[] } = { decisions: [] };
+let lastWeek: { key: string; matchups: MatchupView[] } | null = null;
 
 /** One refresh. Full pass (all leagues, brackets) at most once a minute; live passes only touch leagues that are showing. */
 export async function loadSleeper(userId: string, force = false): Promise<SleeperResult> {
@@ -68,6 +71,9 @@ export async function loadSleeper(userId: string, force = false): Promise<Sleepe
   };
   const current = await loadWeek(state.week);
   let previous: ReturnType<typeof loadWeek> | null = null; // only needed while a week is turning over
+  const newWeekStarted = Object.values(current.games ?? {}).some(g => g.state !== 'pre');
+  const keepFeed = state.week > 1 && !newWeekStarted;
+  const past: MatchupView[] = [];
   const now = Date.now();
   const full = force || known.decisions.length === 0 || now - lastFull > 60_000;
 
@@ -97,24 +103,42 @@ export async function loadSleeper(userId: string, force = false): Promise<Sleepe
         : undefined,
     });
     decisions.push({ leagueId: league.league_id, leagueName: league.name.trim(), platform: 'sleeper', visibility: dec.visibility, reason: dec.reason, phase: dec.phase, note: dec.note });
-    if ((dec.visibility === 'SHOW' || dec.visibility === 'SHOW_DIM' || dec.visibility === 'CHECK') && me && mu) {
-      const held = dec.reason === 'AWAITING_RESULTS';
-      const week = held ? state.week - 1 : state.week;
-      const { games, projRaw, stats } = held ? await (previous ??= loadWeek(week)) : current;
-      const entries = held ? await soft(getJson<SMatchup[]>(`${API}/league/${league.league_id}/matchups/${week}`, 10000, 1, true)) : mu;
-      if (!entries) return;
+    if (!me) return;
+    const shown = dec.visibility === 'SHOW' || dec.visibility === 'SHOW_DIM' || dec.visibility === 'CHECK';
+    const held = dec.reason === 'AWAITING_RESULTS';
+    const view = async (week: number): Promise<MatchupView | null> => {
+      const old = week !== state.week;
+      const { games, projRaw, stats } = old ? await (previous ??= loadWeek(week)) : current;
+      const entries = old ? await soft(cached(`prev:${league.league_id}:${week}`, 600_000, () => getJson<SMatchup[]>(`${API}/league/${league.league_id}/matchups/${week}`, 10000, 1, true))) : mu;
+      if (!entries) return null;
       const key = scoringKey(league);
       const proj: Record<string, number> = {};
       for (const p of projRaw ?? []) { const v = p.stats?.[key]; if (v != null) proj[p.player_id] = v; }
       const ctx: Ctx = { players, games: games ?? {}, proj, now, stats, scoring: league.scoring_settings as Record<string, unknown> };
       const m = buildMatchup(league, me, rosters, users, entries, dec.phase ?? 'PLAYOFF', ctx, !!projRaw);
-      if (m) matchups.push(held ? { ...m, week } : m);
+      return m && old ? { ...m, week } : m;
+    };
+    if (shown) {
+      const m = await view(held ? state.week - 1 : state.week);
+      if (m) matchups.push(m);
+    }
+    // The feed keeps last week's games, including ones just lost, but not consolation games.
+    if (keepFeed && full && dec.visibility !== 'HIDE') {
+      const start = Number(league.settings?.playoff_week_start ?? 0);
+      const round = state.week - start; // last week's playoff round, below 1 in the regular season
+      const counted = start <= 0 || round < 1 || matchesFor(me.roster_id, winners ?? []).some(x => x.r === round);
+      const m = counted ? await view(state.week - 1) : null;
+      if (m) past.push({ ...m, week: state.week - 1 });
     }
   }));
   if (full) { lastFull = now; known = { decisions }; activeIds = decisions.filter(d => d.visibility !== 'OUT' && d.visibility !== 'HIDE').map(d => d.leagueId); }
+  const feedKey = `${userId}:${state.week}`;
+  if (!keepFeed) lastWeek = null;
+  else if (full) lastWeek = { key: feedKey, matchups: past };
+  const feed = lastWeek?.key === feedKey && lastWeek.matchups.length ? { week: state.week - 1, matchups: lastWeek.matchups } : undefined;
   const states = Object.values(current.games ?? {}).map(g => g.state);
   return {
     season: state.season, week: state.week, decisions: full ? decisions : [...known.decisions],
-    matchups, gamesLive: states.includes('in'), gamesSoon: states.includes('pre'),
+    matchups, gamesLive: states.includes('in'), gamesSoon: states.includes('pre'), ...(feed ? { feed } : {}),
   };
 }

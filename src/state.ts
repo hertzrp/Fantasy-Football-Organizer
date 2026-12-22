@@ -12,7 +12,11 @@ export interface Hub {
   matchups: MatchupView[]; decisions: LeagueDecision[]; week: number; season: string;
   updatedAt: number; loading: boolean; error: string | null; stale: boolean;
   espn?: EspnStatus;
+  feed?: { week: number; matchups: MatchupView[] };
 }
+
+/** What the feed looks at: last week's games until the new week kicks off, otherwise the current ones. */
+export const feedHub = (h: Hub): Hub => (h.feed ? { ...h, week: h.feed.week, matchups: h.feed.matchups } : h);
 const EMPTY: Hub = { matchups: [], decisions: [], week: 0, season: '', updatedAt: 0, loading: true, error: null, stale: false };
 const CACHE = 'fh.cache.v1';
 const USER = 'fh.user.v1';
@@ -53,7 +57,7 @@ export function useHub(userId: string | null) {
       const espnDecisions = e == null ? [] : keepEspn ? prev.decisions.filter(d => d.platform === 'espn') : e.decisions;
       const h: Hub = {
         matchups: [...r.matchups, ...espnMatchups], decisions: [...r.decisions, ...espnDecisions], week: r.week, season: r.season,
-        updatedAt: Date.now(), loading: false, error: null, stale: false, espn: e?.status,
+        updatedAt: Date.now(), loading: false, error: null, stale: false, espn: e?.status, feed: r.feed,
       };
       setHub(h);
       try { localStorage.setItem(CACHE, JSON.stringify({ ...h, loading: false })); } catch { /* ignore */ }
