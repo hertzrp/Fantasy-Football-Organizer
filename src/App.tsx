@@ -35,7 +35,7 @@ export default function App() {
         <div className={'pill status' + (hub.error ? ' warn' : '')} role="status"><span className={'dot' + (hub.error ? ' off' : ' pulse')} />{status}</div>
         {route === 'bracket' ? (m ? <Bracket m={m} onBack={`#/m/${encodeURIComponent(m.key)}`} /> : <div className="empty"><h2>{hub.loading ? 'Loading…' : 'Matchup not found'}</h2><a className="btn" href="#/">Back to matchups</a></div>)
           : route === 'detail' ? (m ? <Detail m={m} /> : <div className="empty"><h2>{hub.loading ? 'Loading…' : 'Matchup not found'}</h2><a className="btn" href="#/">Back to matchups</a></div>)
-          : route === 'feed' ? <Feed hub={hub} events={feed} now={now} />
+          : route === 'feed' ? <Feed hub={hub} events={feed.events} status={feed.status} now={now} />
           : route === 'leagues' ? <Leagues hub={hub} />
           : route === 'connect' ? <Connect first={false} espn={hub.espn} onSaved={() => { setUser(getSavedUser()); location.hash = '#/'; }} />
           : <Home hub={hub} />}

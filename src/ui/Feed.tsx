@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { filterEvents, type FeedEvent, type Side as FeedSide } from '../domain/feed';
+import type { FeedStatus } from '../domain/feedSource';
 import type { Hub } from '../state';
 import { POS_COLOR } from './bits';
 
@@ -33,7 +34,7 @@ function Event({ e, names, now, open, onToggle }: { e: FeedEvent; names: Record<
   );
 }
 
-export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now: number }) {
+export function Feed({ hub, events, status, now }: { hub: Hub; events: FeedEvent[]; status: FeedStatus; now: number }) {
   const [view, setView] = useState<View>(() => { try { return localStorage.getItem(VIEW_KEY) === 'split' ? 'split' : 'feed'; } catch { return 'feed'; } });
   const [who, setWho] = useState<Who>('both');
   const [league, setLeague] = useState<string | null>(null);
@@ -76,6 +77,10 @@ export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now:
           </div>
         </div>
       </div>
+
+      {status === 'backup' && (
+        <div className="feedbanner" role="status"><b>ESPN play-by-play is down.</b> Showing points changes instead, until it comes back.</div>
+      )}
 
       {hub.matchups.length > 0 && (
         <div className="ticker" aria-label="Scores">
@@ -122,7 +127,9 @@ export function Feed({ hub, events, now }: { hub: Hub; events: FeedEvent[]; now:
         </div>
       )}
 
-      {shown.length === 0 ? (
+      {status === 'loading' ? (
+        <div className="empty"><h2>Loading plays…</h2></div>
+      ) : shown.length === 0 ? (
         <div className="empty">
           <h2>{events.length === 0 ? 'No plays yet' : 'Nothing matches'}</h2>
           <p>{events.length === 0 ? (live ? 'Points changes show up here the moment they happen.' : 'When games are on, every points change across your leagues shows up here.') : 'Try a different filter.'}</p>

@@ -285,3 +285,6 @@ button.pname{background:none;border:0;padding:0;color:inherit;font-family:inheri
 
 /* Waiting / bye rows: the league name keeps its own line rather than being squeezed out by a long note. */
 .bye{flex-wrap:wrap}.bye .league{flex:1 1 55%}
+
+/* ESPN is down: say why the feed looks different. */
+.feedbanner{border:1.5px solid var(--gold);color:var(--gold);background:var(--panel);border-radius:14px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4}

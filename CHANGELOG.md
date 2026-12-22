@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Fix**: refreshing the feed shows the last plays right away instead of flashing the "points so far" summary.
+- The summary now appears only when ESPN play-by-play is down, with a banner saying so.
 - **Fix**: the page follows the week Sleeper's app shows, so scores and the feed stay until Sleeper moves on.
 - Bye weeks roll up into one "Bye week (N)" section, like "Out of the playoffs".
 - **Fix**: when the NFL week turns over before results are posted, playoff leagues keep last week's final instead of showing "Check" and zeros.
