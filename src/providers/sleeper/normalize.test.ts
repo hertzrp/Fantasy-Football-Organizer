@@ -65,8 +65,8 @@ describe('best ball', () => {
     expect(side.starters.map(s => s.player?.id)).toEqual(['b', 'a']);
     expect(side.bench.map(p => p.id)).toEqual(['c']);
   });
-  it('is not final while a bench player can still take a spot', () => {
-    expect(side.toPlay).toBe(1);
+  it('does not count a bench player as "to play", but stays open while he could still take a spot', () => {
+    expect(side.toPlay).toBe(0);
     expect(lifecycleOf(side, side)).toBe('IN_PROGRESS');
   });
 });

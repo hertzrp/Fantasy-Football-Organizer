@@ -96,8 +96,8 @@ export function buildSide(league: SLeague, roster: SRoster, users: SUser[], entr
     projFinal: !haveProj ? null : bestBall
       ? Math.round(lineup(expected).reduce((n, p) => n + (p ? expected(p) : 0), 0) * 100) / 100
       : projFinal(starters, haveProj),
-    // Best ball: anyone on the roster who has not finished can still change the score.
-    toPlay: (bestBall ? pool : starters.map(s => s.player)).filter(p => p && inPlay(p.game)).length,
+    // Counts only the lineup on screen, best ball included: a bench player is not "to play" until he is in it.
+    toPlay: starters.filter(s => s.player && inPlay(s.player.game)).length,
     ...(bestBall ? { bestBall } : {}),
     starters,
     bench: bench.map(id => line(id, entry, ctx)),
