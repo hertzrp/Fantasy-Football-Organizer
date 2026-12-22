@@ -19,4 +19,6 @@ If ESPN is picked up again, start from `docs/runbooks/deploy.md`. ESPN data shap
 ## Known limits
 - The bracket assumes one week per playoff round. A league with two-week rounds would show wrong week numbers and scores.
 - Sleeper publishes no seeds. They are worked out from standings and hidden when they do not match the bracket.
+- Some 6-team leagues do not say who plays the top seeds until round one ends; the tree shows BYE cards without connector lines until then.
+- Consolation games Sleeper leaves unnumbered are listed under the tree, labelled "Consolation".
 - Optional, only if asked: strip emoji from league names (the check mark in one league is part of its real name).
