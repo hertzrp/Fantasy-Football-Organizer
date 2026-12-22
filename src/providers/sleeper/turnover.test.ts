@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The night the NFL week turns over: Sleeper says week 16 before it has posted the week 15 results.
-const world = { gameState16: 'pre' as 'pre' | 'in', results: false };
+// Monday night is over: Sleeper's `week` says 16, its app (`display_week`) still shows 15 until Wednesday.
+const world = { display: 15, results: false };
 const league = { league_id: 'L', name: 'League', season: '2026', status: 'post_season', settings: { playoff_week_start: 15 }, scoring_settings: {}, roster_positions: ['WR'] };
-vi.mock('../games', () => ({ loadGames: async (week: number) => ({ PHI: { state: week === 15 ? 'post' : world.gameState16, detail: '' } }) }));
+vi.mock('../games', () => ({ loadGames: async (week: number) => ({ PHI: { state: week === 15 ? 'post' : 'pre', detail: '' } }) }));
 vi.mock('../cache', () => ({ cached: (_k: string, _t: number, fn: () => unknown) => fn() }));
 vi.mock('../http', () => ({
   getJson: async (url: string) => {
-    if (url.includes('/state/nfl')) return { week: 16, season: '2026', season_type: 'regular', display_week: 16 };
+    if (url.includes('/state/nfl')) return { week: 16, season: '2026', season_type: 'regular', display_week: world.display };
     if (url.includes('/players/nfl')) return { p1: { first_name: 'A', last_name: 'One', position: 'WR', team: 'PHI' }, p2: { first_name: 'B', last_name: 'Two', position: 'WR', team: 'PHI' } };
     if (url.includes('/leagues/nfl/')) return [league];
     if (url.includes('/rosters')) return [1, 2].map(n => ({ roster_id: n, owner_id: `u${n}`, players: [`p${n}`], reserve: null, taxi: null, settings: {} }));
@@ -23,21 +23,24 @@ vi.mock('../http', () => ({
 const { loadSleeper } = await import('./sleeper');
 
 describe('week turnover', () => {
-  beforeEach(() => { world.gameState16 = 'pre'; world.results = false; });
-  it('keeps last week on the home screen and in the feed until results post', async () => {
-    const r = await loadSleeper('u1', true);
-    expect(r.matchups[0]).toMatchObject({ week: 15, lifecycle: 'FINAL', outcome: 'LOST' });
-    expect(r.feed).toMatchObject({ week: 15, matchups: [{ week: 15 }] });
+  beforeEach(() => { world.display = 15; world.results = false; });
+  it('stays on the week Sleeper shows, before and after the results post', async () => {
+    for (const results of [false, true]) {
+      world.results = results;
+      const r = await loadSleeper('u1', true);
+      expect(r.week).toBe(15);
+      expect(r.matchups[0]).toMatchObject({ lifecycle: 'FINAL', outcome: 'LOST' });
+    }
   });
-  it('after results post, a lost league leaves the home screen but stays in the feed', async () => {
-    world.results = true;
+  it('moves on when Sleeper does: a lost league goes to Out', async () => {
+    world.display = 16; world.results = true;
     const r = await loadSleeper('u1', true);
+    expect(r.week).toBe(16);
     expect(r.matchups).toEqual([]);
     expect(r.decisions[0].visibility).toBe('OUT');
-    expect(r.feed?.matchups).toHaveLength(1);
   });
-  it('drops last week from the feed once the new week kicks off', async () => {
-    world.results = true; world.gameState16 = 'in';
-    expect((await loadSleeper('u1', true)).feed).toBeUndefined();
+  it('if Sleeper moves on before posting results, keeps last week rather than "Check"', async () => {
+    world.display = 16;
+    expect((await loadSleeper('u1', true)).matchups[0]).toMatchObject({ week: 15, lifecycle: 'FINAL' });
   });
 });

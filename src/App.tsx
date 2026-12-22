@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Connect } from './ui/Connect';
 import { Detail } from './ui/Detail';
 import { Bracket } from './ui/Bracket';
@@ -6,7 +6,7 @@ import { Home } from './ui/Home';
 import { Leagues } from './ui/Leagues';
 import { Feed } from './ui/Feed';
 import { useFeed } from './feedState';
-import { MOCK, feedHub, getSavedUser, useHub } from './state';
+import { MOCK, getSavedUser, useHub } from './state';
 
 const useHash = () => {
   const [h, setH] = useState(location.hash || '#/');
@@ -18,8 +18,7 @@ const ago = (t: number, now: number) => { const s = Math.max(0, Math.round((now 
 export default function App() {
   const [user, setUser] = useState(MOCK ? { username: 'preview', userId: 'preview' } : getSavedUser());
   const { hub } = useHub(user?.userId ?? null);
-  const forFeed = useMemo(() => feedHub(hub), [hub]);
-  const feed = useFeed(forFeed);
+  const feed = useFeed(hub);
   const hash = useHash();
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -36,7 +35,7 @@ export default function App() {
         <div className={'pill status' + (hub.error ? ' warn' : '')} role="status"><span className={'dot' + (hub.error ? ' off' : ' pulse')} />{status}</div>
         {route === 'bracket' ? (m ? <Bracket m={m} onBack={`#/m/${encodeURIComponent(m.key)}`} /> : <div className="empty"><h2>{hub.loading ? 'Loading…' : 'Matchup not found'}</h2><a className="btn" href="#/">Back to matchups</a></div>)
           : route === 'detail' ? (m ? <Detail m={m} /> : <div className="empty"><h2>{hub.loading ? 'Loading…' : 'Matchup not found'}</h2><a className="btn" href="#/">Back to matchups</a></div>)
-          : route === 'feed' ? <Feed hub={forFeed} events={feed} now={now} />
+          : route === 'feed' ? <Feed hub={hub} events={feed} now={now} />
           : route === 'leagues' ? <Leagues hub={hub} />
           : route === 'connect' ? <Connect first={false} espn={hub.espn} onSaved={() => { setUser(getSavedUser()); location.hash = '#/'; }} />
           : <Home hub={hub} />}

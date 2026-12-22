@@ -84,7 +84,9 @@ export function classify(i: EligibilityInput): Decision {
       ? d('OUT', 'CONSOLATION_ONLY', null, 'Not in the title bracket; playing the consolation bracket.')
       : d('OUT', 'ELIMINATED', null, 'Did not make the playoffs.');
   }
-  if (mine.some(m => m.l === rid)) {
+  // A loss counts once the week has moved on, so this week's game stays up after its result posts.
+  const lastRound = i.nflWeek - i.playoffWeekStart + 1;
+  if (mine.some(m => m.l === rid && m.r < lastRound)) {
     return inConsolation
       ? d('OUT', 'CONSOLATION_ONLY', null, 'Lost in the title bracket; playing the consolation bracket.')
       : d('OUT', 'ELIMINATED', null, 'Lost in the title bracket.');
