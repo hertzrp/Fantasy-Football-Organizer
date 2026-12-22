@@ -142,9 +142,19 @@ export function layoutBracket(rounds: BracketRound[]): BracketLayout {
   if (final.length === 1) walk(final[0]);
   const linked = main.length > 0 && main.every(g => seen.has(g.id))
     && columns.every((c, i) => i === columns.length - 1 || c.length === 2 * columns[i + 1].length);
-  // Odd or partial data: plain round columns, so no game ever disappears.
-  if (!linked) return { columns: rounds.map(r => r.games.filter(onTitlePath).map(game => ({ game, bye: null }))), linked, placement };
-  return { columns, linked, placement };
+  if (linked) return { columns, linked, placement };
+  // No feeder links (Sleeper omits them until it knows who plays whom): plain round columns, so no game disappears.
+  const plain: BracketBlock[][] = rounds.map(r => r.games.filter(onTitlePath).map(game => ({ game, bye: null })));
+  if (plain.length > 1) {
+    const playing = new Set(plain[0].flatMap(x => x.game!.order.map(sl => sl.id)));
+    const byes = plain[1].flatMap(x => x.game!.order).filter(sl => sl.id != null && sl.fromGame == null && !playing.has(sl.id));
+    // Each bye card sits beside a first-round game, level with the semifinal its team is waiting in.
+    if (byes.length && plain[0].length + byes.length === 2 * plain[1].length) {
+      const games = plain[0];
+      plain[0] = byes.flatMap((bye, i) => [{ game: null, bye }, games[i]]).concat(games.slice(byes.length)).filter(Boolean);
+    }
+  }
+  return { columns: plain, linked, placement };
 }
 
 export interface Standing { id: number; wins: number; ties: number; points: number }

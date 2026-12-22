@@ -117,3 +117,17 @@ describe('8-team bracket with unmarked consolation games', () => {
     expect(rounds[1].games.map(x => x.label)).toEqual(['Semifinal', 'Semifinal', 'Consolation', 'Consolation']);
   });
 });
+
+describe('6-team bracket before Sleeper links the semifinals', () => {
+  const g = (m: number, r: number, extra: object) => ({ m, r, t1: null, t2: null, w: null, l: null, ...extra });
+  const matches = [
+    g(1, 1, { t1: 10, t2: 4 }), g(2, 1, { t1: 5, t2: 1 }), g(3, 2, { t1: 9 }), g(4, 2, { t1: 6 }), g(5, 2, { p: 5 }),
+    g(6, 3, { p: 1, t1_from: { w: 3 }, t2_from: { w: 4 } }), g(7, 3, { p: 3, t1_from: { l: 3 }, t2_from: { l: 4 } }),
+  ];
+  const t = layoutBracket(buildBracket({ matches, teams: {}, points: {}, startWeek: 15, currentWeek: 15, myId: 9 }).rounds);
+  it('shows the bye teams in the first column and draws no made-up lines', () => {
+    expect(t.linked).toBe(false);
+    expect(t.columns.map(c => c.length)).toEqual([4, 2, 1]);
+    expect(t.columns[0].map(x => x.bye?.id ?? null)).toEqual([9, null, 6, null]);
+  });
+});
