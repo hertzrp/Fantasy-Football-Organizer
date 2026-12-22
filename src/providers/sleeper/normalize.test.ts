@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { calcPoints, line, lifecycleOf, outcomeOf, projFinal, sumStarters, type Ctx } from './normalize';
+import { buildSide, calcPoints, line, lifecycleOf, outcomeOf, projFinal, sumStarters, type Ctx } from './normalize';
 import type { Side, SlotLine } from '../../domain/types';
-import type { SMatchup } from './types';
+import type { SLeague, SMatchup, SRoster } from './types';
 
 const scoring = { pass_yd: 0.04, pass_td: 4, pass_int: -2, rec: 1, rec_yd: 0.1, rush_yd: 0.1, rush_td: 6 };
 const ctxBase: Ctx = {
@@ -50,5 +50,23 @@ describe('lifecycle and outcome', () => {
     expect(outcomeOf('LIVE', 5, 3)).toBe('WINNING'); expect(outcomeOf('LIVE', 3, 5)).toBe('LOSING');
     expect(outcomeOf('FINAL', 5, 3)).toBe('WON'); expect(outcomeOf('FINAL', 3, 5)).toBe('LOST');
     expect(outcomeOf('SCHEDULED', 0, 0)).toBe('EVEN'); expect(outcomeOf('LIVE', 4, 4)).toBe('TIED');
+  });
+});
+
+describe('best ball', () => {
+  const league = { league_id: 'b', name: 'b', season: '2026', status: 'post_season', settings: { best_ball: 1 }, scoring_settings: {}, roster_positions: ['WR', 'FLEX', 'BN', 'BN'] } as SLeague;
+  const roster: SRoster = { roster_id: 1, owner_id: null, players: null, reserve: ['ir'], taxi: null, settings: {} };
+  const players: Ctx['players'] = { a: ['A', 'WR', 'PHI'], b: ['B', 'WR', 'PHI'], c: ['C', 'RB', 'DET'], ir: ['IR', 'WR', 'PHI'] };
+  const mu: SMatchup = { roster_id: 1, matchup_id: 1, points: 3, starters: ['a', 'c'], players: ['a', 'b', 'c', 'ir'], players_points: { a: 3, b: 20, c: 0, ir: 50 } };
+  const side = buildSide(league, roster, [], mu, { ...ctxBase, players, games: { PHI: { state: 'post', detail: 'Final' }, DET: { state: 'pre', detail: '' } } }, true);
+
+  it('counts the best lineup, not the one in the feed, and never injured reserve', () => {
+    expect(side.pts).toBe(23);
+    expect(side.starters.map(s => s.player?.id)).toEqual(['b', 'a']);
+    expect(side.bench.map(p => p.id)).toEqual(['c']);
+  });
+  it('is not final while a bench player can still take a spot', () => {
+    expect(side.toPlay).toBe(1);
+    expect(lifecycleOf(side, side)).toBe('IN_PROGRESS');
   });
 });

@@ -1,7 +1,8 @@
+import { bestLineup } from '../../domain/bestball';
 import type { Game, Lifecycle, MatchupView, Outcome, Phase, PlayerLine, Side, SlotLine } from '../../domain/types';
 import type { SLeague, SMatchup, SRoster, SUser } from './types';
 
-export type PlayerDb = Record<string, [string, string, string, string?]>; // id -> [display name, position, team, first two letters of first name]
+export type PlayerDb = Record<string, [string, string, string, string?, string?]>; // id -> [display name, position, team, first two letters of first name, all fantasy positions]
 export type Stats = Record<string, number>;
 export interface Ctx {
   players: PlayerDb; games: Record<string, Game>; proj: Record<string, number>; now: number;
@@ -61,16 +62,28 @@ export function projFinal(starters: SlotLine[], haveProj: boolean): number | nul
   return Math.round(t * 100) / 100;
 }
 
+export const isBestBall = (l: SLeague) => !!l.settings?.best_ball;
+export const positionsOf = (id: string, pos: string, players: PlayerDb): string[] => players[id]?.[4]?.split(',') ?? [pos];
+
+/** What a player is expected to finish with. */
+const expected = (p: PlayerLine) => (p.game.state === 'pre' ? p.proj ?? 0 : p.game.state === 'in' ? Math.max(p.pts ?? 0, p.proj ?? 0) : p.pts ?? 0);
+
 export function buildSide(league: SLeague, roster: SRoster, users: SUser[], entry: SMatchup, ctx: Ctx, haveProj: boolean): Side {
   const owner = users.find(u => u.user_id === roster.owner_id);
   const slots = league.roster_positions.filter(p => p !== 'BN');
-  const starters: SlotLine[] = slots.map((slot, i) => {
-    const id = entry.starters?.[i];
-    return { slot, player: id && id !== '0' ? line(id, entry, ctx) : null };
-  });
-  const startIds = new Set(entry.starters ?? []);
   const ir = (roster.reserve ?? []), taxi = (roster.taxi ?? []);
   const special = new Set([...ir, ...taxi]);
+  const bestBall = isBestBall(league);
+  const pool = bestBall ? (entry.players ?? []).filter(id => !special.has(id)).map(id => line(id, entry, ctx)) : [];
+  const lineup = (value: (p: PlayerLine) => number) => bestLineup(slots, pool, value, p => positionsOf(p.id, p.pos, ctx.players));
+  const starters: SlotLine[] = bestBall
+    // Among equal scores, prefer someone who can still add points.
+    ? lineup(p => (p.pts ?? 0) + (inPlay(p.game) ? 0.0001 : 0)).map((player, i) => ({ slot: slots[i], player }))
+    : slots.map((slot, i) => {
+      const id = entry.starters?.[i];
+      return { slot, player: id && id !== '0' ? line(id, entry, ctx) : null };
+    });
+  const startIds = new Set(bestBall ? starters.map(s => s.player?.id) : entry.starters ?? []);
   const bench = (entry.players ?? []).filter(id => !startIds.has(id) && !special.has(id));
   const w = roster.settings.wins ?? 0, l = roster.settings.losses ?? 0, t = roster.settings.ties ?? 0;
   return {
@@ -80,8 +93,12 @@ export function buildSide(league: SLeague, roster: SRoster, users: SUser[], entr
     avatar: owner?.avatar ? `https://sleepercdn.com/avatars/thumbs/${owner.avatar}` : null,
     record: t ? `${w}-${l}-${t}` : `${w}-${l}`,
     pts: Math.round(sumStarters(starters, entry.points ?? 0) * 100) / 100,
-    projFinal: projFinal(starters, haveProj),
-    toPlay: starters.filter(s => s.player && inPlay(s.player.game)).length,
+    projFinal: !haveProj ? null : bestBall
+      ? Math.round(lineup(expected).reduce((n, p) => n + (p ? expected(p) : 0), 0) * 100) / 100
+      : projFinal(starters, haveProj),
+    // Best ball: anyone on the roster who has not finished can still change the score.
+    toPlay: (bestBall ? pool : starters.map(s => s.player)).filter(p => p && inPlay(p.game)).length,
+    ...(bestBall ? { bestBall } : {}),
     starters,
     bench: bench.map(id => line(id, entry, ctx)),
     ir: ir.map(id => line(id, entry, ctx)),
@@ -90,7 +107,7 @@ export function buildSide(league: SLeague, roster: SRoster, users: SUser[], entr
 }
 
 export function lifecycleOf(a: Side, b: Side): Lifecycle {
-  const all = [...a.starters, ...b.starters].map(s => s.player?.game.state).filter(Boolean);
+  const all = [a, b].flatMap(s => [...s.starters.map(x => x.player), ...(s.bestBall ? s.bench : [])]).map(p => p?.game.state).filter(Boolean);
   if (all.includes('in')) return 'LIVE';
   const pre = all.includes('pre'), post = all.includes('post');
   if (pre && post) return 'IN_PROGRESS';

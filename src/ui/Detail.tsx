@@ -75,7 +75,7 @@ export function Detail({ m }: { m: MatchupView }) {
       <Section title="Bench" slot="BN" a={m.me.bench} b={m.opp.bench} />
       <Section title="Injured Reserve" slot="IR" a={m.me.ir} b={m.opp.ir} />
       <Section title="Taxi Squad" slot="TX" a={m.me.taxi} b={m.opp.taxi} />
-      <div className="note">Blue rows are playing now. Scores update on their own.</div>
+      <div className="note">{m.me.bestBall ? 'Best ball league: the highest-scoring lineup from each roster counts automatically. ' : ''}Blue rows are playing now. Scores update on their own.</div>
     </>
   );
 }

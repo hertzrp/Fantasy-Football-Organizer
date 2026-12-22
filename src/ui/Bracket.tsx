@@ -99,7 +99,7 @@ export function Bracket({ m, onBack }: { m: MatchupView; onBack: string }) {
     run();
     const t = setInterval(run, 20_000);
     return () => { dead = true; clearInterval(t); };
-  }, [m.key]);
+  }, [m.key, m.me.pts, m.opp.pts]);
   const now = v ? currentRound(v.rounds, v.currentWeek) : null;
   return (
     <>
