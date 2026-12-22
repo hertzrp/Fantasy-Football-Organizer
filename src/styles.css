@@ -267,3 +267,8 @@ code{font-family:ui-monospace,Consolas,monospace;color:#C5CFEF}
 .fe-chips{max-width:100%}
 .fsplit .fe-chips{width:100%}
 .fsplit .lc{max-width:100%}
+
+/* A mouse cannot easily scroll sideways, so on a computer the feed's league rows wrap. */
+@media (min-width:900px){
+  .ticker,.lchips{flex-wrap:wrap;overflow-x:visible;margin:0;padding:0}
+}
