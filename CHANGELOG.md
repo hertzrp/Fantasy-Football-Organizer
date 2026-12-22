@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Tap a player** on a matchup to see the stats behind his points, under that league's scoring.
+- **Fix**: best ball "to play" count and projection now match the players in the lineup shown.
 - **Fix: best ball leagues** showed the wrong score during a week (bench players who should count did not). The app now picks the highest legal lineup, on cards, detail, projections and brackets.
 - **Fix**: on a computer, some league filters on the Feed sat off screen.
 - **Full test pass 2026-12-21** on the live site: all six live scores matched an independent calculation during Monday night; phone and computer layouts; sign-in, link and wrong-username flows.

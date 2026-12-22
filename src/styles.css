@@ -272,3 +272,13 @@ code{font-family:ui-monospace,Consolas,monospace;color:#C5CFEF}
 @media (min-width:900px){
   .ticker,.lchips{flex-wrap:wrap;overflow-x:visible;margin:0;padding:0}
 }
+
+/* Tap a player: stat breakdown under his row. */
+.tap{cursor:pointer}
+button.pname{background:none;border:0;padding:0;color:inherit;font-family:inherit;text-align:inherit;cursor:pointer;max-width:100%}
+.pstats{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0 8px;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.pstats-head{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:800}
+.pstats-line{color:var(--muted);font-weight:600;font-size:12.5px}
+.pstats-row{display:grid;grid-template-columns:minmax(0,1fr) 48px 62px;gap:8px;align-items:baseline;font-weight:600;color:#C5CFEF}
+.pstats-row i{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.pstats-row b{text-align:right;font-variant-numeric:tabular-nums}
