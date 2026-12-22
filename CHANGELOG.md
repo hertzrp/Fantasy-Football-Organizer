@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Fix: best ball leagues** showed the wrong score during a week (bench players who should count did not). The app now picks the highest legal lineup, on cards, detail, projections and brackets.
+- **Fix**: on a computer, some league filters on the Feed sat off screen.
+- **Full test pass 2026-12-21** on the live site: all six live scores matched an independent calculation during Monday night; phone and computer layouts; sign-in, link and wrong-username flows.
 - **Bracket redo (Sleeper style)**: this week's games on top, the full tree underneath with connector lines, Sleeper usernames, seed badges, BYE and Championship cards, and the possible teams for undecided slots.
 - **Bracket, checked on 22 real brackets**: consolation games kept out of the title tree; bye cards shown when Sleeper has not linked the semifinals.
 - **Leagues tab**: plain English statuses, no internal codes.

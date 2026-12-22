@@ -16,6 +16,11 @@ Only if Mac (or anyone using the site) wants it:
 
 If ESPN is picked up again, start from `docs/runbooks/deploy.md`. ESPN data shapes are still unproven against a real account (league discovery, matchups, bracket). Play-by-play and the feed are Sleeper only.
 
+## Not yet checked
+- On a real iPhone (Safari and the home screen icon).
+- The Tuesday roll-over to the next week.
+- Best ball scores against the Sleeper app itself during a live week.
+
 ## Known limits
 - The bracket assumes one week per playoff round. A league with two-week rounds would show wrong week numbers and scores.
 - Sleeper publishes no seeds. They are worked out from standings and hidden when they do not match the bracket.
