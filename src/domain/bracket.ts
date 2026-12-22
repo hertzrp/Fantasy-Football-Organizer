@@ -10,6 +10,7 @@ export interface BracketSlot {
 }
 export type GameState = 'DONE' | 'ACTIVE' | 'UPCOMING' | 'WAITING';
 export interface BracketGame { id: number; round: number; label: string; place: number | null; state: GameState;
+  consolation: boolean; // losers' side: not on the road to the title
   a: BracketSlot; b: BracketSlot; // display order: my team on top
   order: [BracketSlot, BracketSlot]; // bracket order, used to draw the tree
 }
@@ -51,6 +52,11 @@ export function buildBracket(inp: BuildInput): { rounds: BracketRound[]; status:
   const hasByes = matches.some(m => m.r > 1 && ((m.t1 != null && !m.t1_from) || (m.t2 != null && !m.t2_from)));
   const byId = new Map(matches.map(m => [m.m, m]));
   const rounds: BracketRound[] = [];
+  // Sleeper gives no place number to early consolation games, so follow the losers instead.
+  const losers = new Set<number>();
+  for (const m of [...matches].sort((a, b) => a.r - b.r)) {
+    if ([m.t1_from, m.t2_from].some(f => f?.l != null || (f?.w != null && losers.has(f.w)))) losers.add(m.m);
+  }
   const feeds = new Map<BracketSlot, number>(); // undecided slot -> the game that fills it
   for (let r = 1; r <= last; r++) {
     const week = startWeek + r - 1;
@@ -71,7 +77,9 @@ export function buildBracket(inp: BuildInput): { rounds: BracketRound[]; status:
       const [a, b] = order[1].mine ? [order[1], order[0]] : order; // my team always on top
       const known = a.id != null && b.id != null;
       const state: GameState = m.w != null ? 'DONE' : !known ? 'WAITING' : week <= currentWeek ? 'ACTIVE' : 'UPCOMING';
-      return { id: m.m, round: r, label: gameLabel(m.p ?? null, name), place: m.p ?? null, state, a, b, order };
+      const consolation = losers.has(m.m);
+      const label = consolation && m.p == null ? 'Consolation' : gameLabel(m.p ?? null, name);
+      return { id: m.m, round: r, label, place: m.p ?? null, consolation, state, a, b, order };
     });
     rounds.push({ r, name, week, games });
   }
@@ -114,8 +122,9 @@ export interface BracketLayout {
 
 export function layoutBracket(rounds: BracketRound[]): BracketLayout {
   const all = rounds.flatMap(r => r.games);
-  const main = all.filter(g => g.place == null || g.place === 1);
-  const placement = all.filter(g => g.place != null && g.place > 1);
+  const onTitlePath = (g: BracketGame) => g.place === 1 || (g.place == null && !g.consolation);
+  const main = all.filter(onTitlePath);
+  const placement = all.filter(g => !onTitlePath(g));
   const byId = new Map(main.map(g => [g.id, g]));
   const columns: BracketBlock[][] = rounds.map(() => []);
   const seen = new Set<number>();
@@ -134,7 +143,7 @@ export function layoutBracket(rounds: BracketRound[]): BracketLayout {
   const linked = main.length > 0 && main.every(g => seen.has(g.id))
     && columns.every((c, i) => i === columns.length - 1 || c.length === 2 * columns[i + 1].length);
   // Odd or partial data: plain round columns, so no game ever disappears.
-  if (!linked) return { columns: rounds.map(r => r.games.filter(g => g.place == null || g.place === 1).map(game => ({ game, bye: null }))), linked, placement };
+  if (!linked) return { columns: rounds.map(r => r.games.filter(onTitlePath).map(game => ({ game, bye: null }))), linked, placement };
   return { columns, linked, placement };
 }
 

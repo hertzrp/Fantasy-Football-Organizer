@@ -41,7 +41,7 @@ export function buildEspnBracket(lg: ELeague, myTeamId: number | null): { rounds
       const known = a.id != null && b.id != null;
       const place = r === last && entries.filter(x => x.matchupPeriodId === p).length === 1 ? 1 : null;
       const order: [BracketSlot, BracketSlot] = [slot(e.home, e, 'HOME', started), slot(e.away, e, 'AWAY', started)];
-      return { id: e.id ?? k + 1, round: r, label: gameLabel(place, name), place, state: done ? 'DONE' : !known ? 'WAITING' : started ? 'ACTIVE' : 'UPCOMING', a, b, order };
+      return { id: e.id ?? k + 1, round: r, label: gameLabel(place, name), place, consolation: false, state: done ? 'DONE' : !known ? 'WAITING' : started ? 'ACTIVE' : 'UPCOMING', a, b, order };
     });
     return { r, name, week: p, games };
   });

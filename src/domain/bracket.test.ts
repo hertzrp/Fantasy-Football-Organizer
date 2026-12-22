@@ -95,3 +95,25 @@ describe('bracket tree', () => {
     expect(provenSeeds([...st].map(s => (s.id === 1 ? { ...s, wins: 20 } : s)), W)).toEqual({});
   });
 });
+
+describe('8-team bracket with unmarked consolation games', () => {
+  const g = (m: number, r: number, extra: object) => ({ m, r, t1: null, t2: null, w: null, l: null, ...extra });
+  const w = (a: number, b: number) => ({ t1_from: { w: a }, t2_from: { w: b } });
+  const l = (a: number, b: number) => ({ t1_from: { l: a }, t2_from: { l: b } });
+  const matches = [
+    g(1, 1, { t1: 3, t2: 2 }), g(2, 1, { t1: 4, t2: 9 }), g(3, 1, { t1: 8, t2: 5 }), g(4, 1, { t1: 1, t2: 10 }),
+    g(5, 2, w(1, 2)), g(6, 2, w(3, 4)), g(7, 2, l(1, 2)), g(8, 2, l(3, 4)),
+    g(9, 3, { p: 1, ...w(5, 6) }), g(10, 3, { p: 3, ...l(5, 6) }), g(11, 3, { p: 5, ...w(7, 8) }), g(12, 3, { p: 7, ...l(7, 8) }),
+  ];
+  const { rounds } = buildBracket({ matches, teams: {}, points: {}, startWeek: 15, currentWeek: 15, myId: 3 });
+
+  it('keeps only the title path in the tree', () => {
+    const t = layoutBracket(rounds);
+    expect(t.linked).toBe(true);
+    expect(t.columns.map(c => c.length)).toEqual([4, 2, 1]);
+    expect(t.placement.map(x => x.id).sort((a, b) => a - b)).toEqual([7, 8, 10, 11, 12]);
+  });
+  it('does not call a losers game a semifinal', () => {
+    expect(rounds[1].games.map(x => x.label)).toEqual(['Semifinal', 'Semifinal', 'Consolation', 'Consolation']);
+  });
+});
