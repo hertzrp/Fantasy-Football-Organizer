@@ -16,10 +16,13 @@ Only if Mac (or anyone using the site) wants it:
 
 If ESPN is picked up again, start from `docs/runbooks/deploy.md`. ESPN data shapes are still unproven against a real account (league discovery, matchups, bracket). Play-by-play and the feed are Sleeper only.
 
+## Later enhancement (noted 2026-12-21)
+- Live projections: account for time left in each game, so team projections move during games as Sleeper's do. Today each live player counts as the higher of his points so far or his pre-game projection. Scores are not affected.
+
 ## Not yet checked
 - On a real iPhone (Safari and the home screen icon).
 - The Tuesday roll-over to the next week.
-- Best ball scores against the Sleeper app itself during a live week.
+- (Done 2026-12-21: best ball score matched the Sleeper app, 192.48 to 84.88.)
 
 ## Known limits
 - The bracket assumes one week per playoff round. A league with two-week rounds would show wrong week numbers and scores.
