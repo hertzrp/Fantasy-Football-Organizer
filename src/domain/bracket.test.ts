@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBracket, ordinal, roundName } from './bracket';
+import { buildBracket, currentRound, layoutBracket, ordinal, provenSeeds, roundName } from './bracket';
 import type { BracketMatch } from './types';
 
 // Real shape from Sleeper (Caleb Williams QB1 league, week 15): 6 teams, byes for seeds 1-2.
@@ -29,8 +29,8 @@ describe('bracket', () => {
     expect(rounds.map(r => r.week)).toEqual([15, 16, 17]);
     expect(rounds[1].games.map(g => g.label)).toEqual(['Semifinal', 'Semifinal', '5th place']);
     expect(rounds[2].games.map(g => g.label)).toEqual(['Championship', '3rd place']);
-    expect(rounds[1].games[0].b.from).toBe('Winner of game 1');
-    expect(rounds[1].games[2].a.from).toBe('Loser of game 1');
+    expect(rounds[1].games[0].b.from).toBe('T4 / T1');
+    expect(rounds[1].games[2].a.from).toBe('T4 / T1');
     expect(rounds[1].games[0].state).toBe('WAITING');
   });
   it('shows points only for weeks that have started, and puts my team on top', () => {
@@ -53,5 +53,45 @@ describe('bracket', () => {
     const done = W.map(m => (m.m === 6 ? { ...m, t1: 7, t2: 3, w: 7, l: 3 } : m));
     expect(buildBracket({ ...base, matches: done, myId: 7 }).status).toBe('Champion');
     expect(buildBracket({ ...base, matches: done, myId: 3 }).status).toBe('Runner-up');
+  });
+});
+
+describe('bracket tree', () => {
+  const view = (matches: BracketMatch[], currentWeek = 15) => buildBracket({ ...base, currentWeek, matches, myId: 4 }).rounds;
+  const shape = (matches: BracketMatch[]) => layoutBracket(view(matches)).columns.map(c => c.map(b => (b.game ? `g${b.game.id}` : `bye${b.bye!.id}`)));
+  // Week 16: round one decided. Sleeper keeps t*_from after filling in the winner.
+  const week16 = W.map(m => (m.m === 1 ? { ...m, w: 4, l: 1 } : m.m === 2 ? { ...m, w: 10, l: 6 }
+    : m.m === 3 ? { ...m, t2: 4 } : m.m === 4 ? { ...m, t2: 10 } : m));
+
+  it('puts each game between its two feeders, with bye cards for the top seeds', () => {
+    expect(shape(W)).toEqual([['bye7', 'g1', 'bye3', 'g2'], ['g3', 'g4'], ['g6']]);
+    const l = layoutBracket(view(W));
+    expect(l.linked).toBe(true);
+    expect(l.placement.map(g => g.id)).toEqual([5, 7]);
+  });
+  it('keeps the same tree next week, after winners are filled in', () => {
+    expect(shape(week16)).toEqual([['bye7', 'g1', 'bye3', 'g2'], ['g3', 'g4'], ['g6']]);
+    expect(currentRound(view(week16, 16), 16)!.name).toBe('Semifinals');
+  });
+  it('names who can fill an open slot', () => {
+    expect(view(W)[1].games[0].order[1].from).toBe('T4 / T1');
+    expect(view(W)[2].games[0].order[0].from).toBe('TBD');
+  });
+  it('picks the round for the week, before and after the playoffs too', () => {
+    expect(currentRound(view(W), 14)!.r).toBe(1);
+    expect(currentRound(view(W), 17)!.r).toBe(3);
+    expect(currentRound(view(W), 18)!.r).toBe(3);
+  });
+  it('falls back to plain columns, losing no game, when feeder links are missing', () => {
+    const bare = W.map(({ t1_from, t2_from, ...m }) => m);
+    const l = layoutBracket(view(bare));
+    expect(l.linked).toBe(false);
+    expect(l.columns.flat().length + l.placement.length).toBe(W.length);
+  });
+  it('shows seeds only when the standings agree with the bracket', () => {
+    const st = [7, 3, 10, 4, 1, 6, 9].map((id, i) => ({ id, wins: 12 - i, ties: 0, points: 0 }));
+    expect(provenSeeds(st, W)).toEqual({ 7: 1, 3: 2, 10: 3, 4: 4, 1: 5, 6: 6 });
+    expect(provenSeeds(st, week16)).toEqual({ 7: 1, 3: 2, 10: 3, 4: 4, 1: 5, 6: 6 });
+    expect(provenSeeds([...st].map(s => (s.id === 1 ? { ...s, wins: 20 } : s)), W)).toEqual({});
   });
 });

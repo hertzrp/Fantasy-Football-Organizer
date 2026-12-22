@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Bracket redo (Sleeper style)**: this week's games on top, the full tree underneath with connector lines, Sleeper usernames, seed badges, BYE and Championship cards, and the possible teams for undecided slots.
+- **Leagues tab**: plain English statuses, no internal codes.
+- **Plan**: ESPN on hold; possible self-serve ESPN setup on the Connect page noted in `docs/NEXT.md`.
 - **Playoff bracket**: "View playoff bracket" button on every playoff matchup. Sleeper winners bracket with rounds, placement games, live points and your status ("Playing now: Wild card"). Checked against all 14 of Mac's leagues. ESPN mapper written with tests, not yet proven on a real account.
 - **Feed**: injury-update tail removed from play text.
 - **Fix**: Split view columns grew with long text and pushed the page wider than the phone. Columns are now fixed at half width and text wraps. Regression check: `scripts/overflow-check.py`.

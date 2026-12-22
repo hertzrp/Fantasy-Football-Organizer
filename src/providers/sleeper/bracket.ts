@@ -1,4 +1,4 @@
-import { buildBracket, type BracketView, type RawTeam } from '../../domain/bracket';
+import { buildBracket, provenSeeds, type BracketView, type RawTeam } from '../../domain/bracket';
 import type { BracketMatch, MatchupView } from '../../domain/types';
 import { cached } from '../cache';
 import { getJson } from '../http';
@@ -24,7 +24,7 @@ export async function loadSleeperBracket(m: MatchupView): Promise<BracketView> {
   for (const r of rosters) {
     const u = users.find(x => x.user_id === r.owner_id);
     teams[r.roster_id] = {
-      name: (u?.metadata?.team_name || u?.display_name || `Team ${r.roster_id}`).trim(),
+      name: (u?.display_name || `Team ${r.roster_id}`).trim(), // the Sleeper username, as Sleeper's own bracket shows
       avatar: u?.avatar ? `https://sleepercdn.com/avatars/thumbs/${u.avatar}` : null,
     };
   }
@@ -35,6 +35,10 @@ export async function loadSleeperBracket(m: MatchupView): Promise<BracketView> {
     const mu = await soft(cached(`bm:${id}:${w}`, w === state.week ? 12_000 : 600_000, () => getJson<SMatchup[]>(`${API}/league/${id}/matchups/${w}`, 10000, 1, true)));
     if (mu) points[w] = Object.fromEntries(mu.map(x => [x.roster_id, Math.round((x.points ?? 0) * 100) / 100]));
   }));
-  const { rounds, status } = buildBracket({ matches, teams, points, startWeek, currentWeek: state.week, myId: m.me.rosterId });
-  return { key: m.key, leagueName: m.leagueName, platform: 'sleeper', rounds, status, live: m.lifecycle === 'LIVE', updatedAt: Date.now() };
+  const seeds = provenSeeds(rosters.map(r => ({
+    id: r.roster_id, wins: r.settings.wins ?? 0, ties: r.settings.ties ?? 0,
+    points: (r.settings.fpts ?? 0) + (r.settings.fpts_decimal ?? 0) / 100,
+  })), matches);
+  const { rounds, status } = buildBracket({ matches, teams, points, seeds, startWeek, currentWeek: state.week, myId: m.me.rosterId });
+  return { key: m.key, leagueName: m.leagueName, platform: 'sleeper', rounds, status, currentWeek: state.week, live: m.lifecycle === 'LIVE', updatedAt: Date.now() };
 }

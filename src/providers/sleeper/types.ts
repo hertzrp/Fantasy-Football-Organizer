@@ -7,7 +7,7 @@ export interface SLeague {
 }
 export interface SRoster {
   roster_id: number; owner_id: string | null; players: string[] | null; reserve: string[] | null; taxi: string[] | null;
-  settings: { wins?: number; losses?: number; ties?: number };
+  settings: { wins?: number; losses?: number; ties?: number; fpts?: number; fpts_decimal?: number };
 }
 export interface SUser { user_id: string; display_name: string; avatar: string | null; metadata?: { team_name?: string } }
 export interface SMatchup {

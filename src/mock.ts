@@ -81,18 +81,23 @@ export function mockFeed(): FeedEvent[] {
 }
 
 export function mockBracket(m: { key: string; leagueName: string; me: { rosterId: number } }): import('./domain/bracket').BracketView {
-  const names = ['Hail Mary Inc.', 'Waiver Wire Wolves', 'Stacked Box', 'Fourth & Long', 'Trench Warfare', 'Audible Army', 'Pigskin Pact', 'Gridlock Gang'];
+  const names = ['hailmarymike', 'waiverwolf22', 'stackedbox', 'fourthandlong', 'trenchwarfare', 'audiblearmy15'];
   const teams = Object.fromEntries(names.map((n, i) => [i + 1, { name: n, avatar: null }]));
-  const me = m.me.rosterId in teams ? m.me.rosterId : 1;
+  const me = m.me.rosterId in teams ? m.me.rosterId : 2;
+  // Put my team in the 2nd seed's spot; the other five fill the rest.
+  const ids = [1, 2, 3, 4, 5, 6].filter(i => i !== me);
+  const [s1, s3, s4, s5, s6] = ids;
   const matches = [
-    { m: 1, r: 1, t1: 4, t2: me === 4 ? 5 : me, w: null, l: null },
-    { m: 2, r: 1, t1: 6, t2: 3, w: 6, l: 3 },
-    { m: 3, r: 2, t1: 7, t2: null, t2_from: { w: 1 }, w: null, l: null },
-    { m: 4, r: 2, t1: 8, t2: 6, w: null, l: null },
-    { m: 5, r: 2, p: 5, t1: null, t1_from: { l: 1 }, t2: 3, w: null, l: null },
+    { m: 1, r: 1, t1: s4, t2: s5, w: null, l: null },
+    { m: 2, r: 1, t1: s3, t2: s6, w: null, l: null },
+    { m: 3, r: 2, t1: s1, t2: null, t2_from: { w: 1 }, w: null, l: null },
+    { m: 4, r: 2, t1: me, t2: null, t2_from: { w: 2 }, w: null, l: null },
+    { m: 5, r: 2, p: 5, t1: null, t1_from: { l: 1 }, t2: null, t2_from: { l: 2 }, w: null, l: null },
     { m: 6, r: 3, p: 1, t1: null, t1_from: { w: 3 }, t2: null, t2_from: { w: 4 }, w: null, l: null },
     { m: 7, r: 3, p: 3, t1: null, t1_from: { l: 3 }, t2: null, t2_from: { l: 4 }, w: null, l: null },
   ];
-  const { rounds, status } = buildBracket({ matches, teams, points: { 15: { 4: 101.4, 5: 96.8, 1: 101.4, 6: 118.2, 3: 90.1 } }, startWeek: 15, currentWeek: 15, myId: me });
-  return { key: m.key, leagueName: m.leagueName, platform: 'sleeper', rounds, status, live: true, updatedAt: Date.now() };
+  const seeds = { [s1]: 1, [me]: 2, [s3]: 3, [s4]: 4, [s5]: 5, [s6]: 6 };
+  const points = { 15: { [s4]: 95.64, [s5]: 97.68, [s3]: 119.58, [s6]: 132.54 } };
+  const { rounds, status } = buildBracket({ matches, teams, points, seeds, startWeek: 15, currentWeek: 15, myId: me });
+  return { key: m.key, leagueName: m.leagueName, platform: 'sleeper', rounds, status, currentWeek: 15, live: true, updatedAt: Date.now() };
 }
