@@ -47,6 +47,7 @@ function ByeCard({ d }: { d: LeagueDecision }) {
 export function Home({ hub }: { hub: Hub }) {
   const [filter, setFilter] = useState<'all' | 'live' | 'sleeper' | 'espn'>('all');
   const [outOpen, setOutOpen] = useState(false);
+  const [byeOpen, setByeOpen] = useState(false);
   const ms = hub.matchups
     .filter(m => filter === 'all' || (filter === 'live' && m.lifecycle === 'LIVE') || filter === m.platform)
     .sort((x, y) => RANK[x.lifecycle] - RANK[y.lifecycle] || x.leagueName.localeCompare(y.leagueName));
@@ -90,10 +91,17 @@ export function Home({ hub }: { hub: Hub }) {
       {filter === 'all' && check.map(d => (
         <div className="bye" key={d.leagueId}><span className="chip warn">CHECK</span><span className="league">{d.leagueName}</span><span className="muted">{d.note}</span></div>
       ))}
-      {filter === 'all' && byes.map(d => <ByeCard key={d.leagueId} d={d} />)}
       </div>
       {empty && <div className="empty"><h2>Season complete</h2><p>No active matchups. Next season's leagues appear here by themselves when they open. Nothing to set up again.</p></div>}
 
+      {filter === 'all' && byes.length > 0 && (
+        <div className="outwrap">
+          <button className="outstrip" onClick={() => setByeOpen(o => !o)} aria-expanded={byeOpen}>
+            <span>Bye week ({byes.length})</span><span className={'caret' + (byeOpen ? ' open' : '')}>▸</span>
+          </button>
+          {byeOpen && byes.map(d => <ByeCard key={d.leagueId} d={d} />)}
+        </div>
+      )}
       {out.length > 0 && (
         <div className="outwrap">
           <button className="outstrip" onClick={() => setOutOpen(o => !o)} aria-expanded={outOpen}>
