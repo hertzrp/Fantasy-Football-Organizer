@@ -70,3 +70,22 @@ describe('best ball', () => {
     expect(lifecycleOf(side, side)).toBe('IN_PROGRESS');
   });
 });
+
+describe('best ball card matches the players on screen', () => {
+  const league = { league_id: 'b', name: 'b', season: '2026', status: 'post_season', settings: { best_ball: 1 }, scoring_settings: {}, roster_positions: ['WR', 'BN', 'BN'] } as SLeague;
+  const roster: SRoster = { roster_id: 1, owner_id: null, players: null, reserve: null, taxi: null, settings: {} };
+  const players: Ctx['players'] = { a: ['A', 'WR', 'PHI'], b: ['B', 'WR', 'DET'], c: ['C', 'WR', 'DET'] };
+  const build = (pp: Record<string, number>, games: Ctx['games'], proj: Record<string, number>) =>
+    buildSide(league, roster, [], { roster_id: 1, matchup_id: 1, points: 0, starters: [], players: ['a', 'b', 'c'], players_points: pp }, { ...ctxBase, players, games, proj }, true);
+
+  it('a bench player still playing changes neither "to play" nor the projection', () => {
+    const s = build({ a: 20, b: 1 }, { PHI: { state: 'post', detail: 'Final' }, DET: { state: 'in', detail: 'Q2' } }, { b: 14 });
+    expect(s).toMatchObject({ pts: 20, toPlay: 0, projFinal: 20 });
+  });
+  it('before kickoff shows the highest projected player', () => {
+    const pre = { state: 'pre' as const, detail: '' };
+    const s = build({}, { PHI: pre, DET: pre }, { a: 5, b: 18, c: 9 });
+    expect(s.starters[0].player?.id).toBe('b');
+    expect(s.projFinal).toBe(18);
+  });
+});

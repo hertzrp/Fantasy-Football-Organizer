@@ -65,9 +65,6 @@ export function projFinal(starters: SlotLine[], haveProj: boolean): number | nul
 export const isBestBall = (l: SLeague) => !!l.settings?.best_ball;
 export const positionsOf = (id: string, pos: string, players: PlayerDb): string[] => players[id]?.[4]?.split(',') ?? [pos];
 
-/** What a player is expected to finish with. */
-const expected = (p: PlayerLine) => (p.game.state === 'pre' ? p.proj ?? 0 : p.game.state === 'in' ? Math.max(p.pts ?? 0, p.proj ?? 0) : p.pts ?? 0);
-
 export function buildSide(league: SLeague, roster: SRoster, users: SUser[], entry: SMatchup, ctx: Ctx, haveProj: boolean): Side {
   const owner = users.find(u => u.user_id === roster.owner_id);
   const slots = league.roster_positions.filter(p => p !== 'BN');
@@ -77,8 +74,8 @@ export function buildSide(league: SLeague, roster: SRoster, users: SUser[], entr
   const pool = bestBall ? (entry.players ?? []).filter(id => !special.has(id)).map(id => line(id, entry, ctx)) : [];
   const lineup = (value: (p: PlayerLine) => number) => bestLineup(slots, pool, value, p => positionsOf(p.id, p.pos, ctx.players));
   const starters: SlotLine[] = bestBall
-    // Among equal scores, prefer someone who can still add points.
-    ? lineup(p => (p.pts ?? 0) + (inPlay(p.game) ? 0.0001 : 0)).map((player, i) => ({ slot: slots[i], player }))
+    // Among equal scores, prefer someone who can still add points, the higher projection first (matters before kickoff).
+    ? lineup(p => (p.pts ?? 0) + (inPlay(p.game) ? 0.0001 + (p.proj ?? 0) * 1e-7 : 0)).map((player, i) => ({ slot: slots[i], player }))
     : slots.map((slot, i) => {
       const id = entry.starters?.[i];
       return { slot, player: id && id !== '0' ? line(id, entry, ctx) : null };
@@ -93,9 +90,7 @@ export function buildSide(league: SLeague, roster: SRoster, users: SUser[], entr
     avatar: owner?.avatar ? `https://sleepercdn.com/avatars/thumbs/${owner.avatar}` : null,
     record: t ? `${w}-${l}-${t}` : `${w}-${l}`,
     pts: Math.round(sumStarters(starters, entry.points ?? 0) * 100) / 100,
-    projFinal: !haveProj ? null : bestBall
-      ? Math.round(lineup(expected).reduce((n, p) => n + (p ? expected(p) : 0), 0) * 100) / 100
-      : projFinal(starters, haveProj),
+    projFinal: projFinal(starters, haveProj),
     // Counts only the lineup on screen, best ball included: a bench player is not "to play" until he is in it.
     toPlay: starters.filter(s => s.player && inPlay(s.player.game)).length,
     ...(bestBall ? { bestBall } : {}),
