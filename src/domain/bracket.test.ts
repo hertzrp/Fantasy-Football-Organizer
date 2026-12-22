@@ -86,7 +86,7 @@ describe('bracket tree', () => {
     const bare = W.map(({ t1_from, t2_from, ...m }) => m);
     const l = layoutBracket(view(bare));
     expect(l.linked).toBe(false);
-    expect(l.columns.flat().length + l.placement.length).toBe(W.length);
+    expect(l.columns.flat().filter(b => b.game).length + l.placement.length).toBe(W.length);
   });
   it('shows seeds only when the standings agree with the bracket', () => {
     const st = [7, 3, 10, 4, 1, 6, 9].map((id, i) => ({ id, wins: 12 - i, ties: 0, points: 0 }));
