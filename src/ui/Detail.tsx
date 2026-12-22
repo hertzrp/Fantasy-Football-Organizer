@@ -69,6 +69,12 @@ function Section({ title, a, b, slot, o }: { title: string; a: (PlayerLine | nul
   return (<><h2 className="sec">{title}</h2>{Array.from({ length: n }, (_, i) => <Row key={i} slot={slot} a={a[i] ?? null} b={b[i] ?? null} o={o} />)}</>);
 }
 const names = (s: Side, state: 'in' | 'pre') => s.starters.filter(x => x.player?.game.state === state).map(x => x.player!.pos).join(', ');
+const Yet = ({ s }: { s: Side }) => (
+  <>
+    {s.active > 0 && <><div>active ({s.active})</div><div className="c">{names(s, 'in')}</div></>}
+    {s.toPlay > 0 && <><div>to play ({s.toPlay})</div><div className="c">{names(s, 'pre')}</div></>}
+  </>
+);
 
 export function Detail({ m }: { m: MatchupView }) {
   const [open, setOpen] = useState('');
@@ -93,8 +99,8 @@ export function Detail({ m }: { m: MatchupView }) {
       <div className="outline-line" style={{ color: lead ? 'var(--win)' : trail ? 'var(--lose)' : '#C5CFEF' }}>{lead ? '▲ ' : trail ? '▼ ' : ''}{outcomeText(m)}</div>
       {m.phase === 'PLAYOFF' && <a className="btn bracketbtn" href={`#/b/${encodeURIComponent(m.key)}`}>View playoff bracket ›</a>}
       <div className="yet">
-        <div><div>active ({m.me.active})</div><div className="c">{names(m.me, 'in')}</div><div>to play ({m.me.toPlay})</div><div className="c">{names(m.me, 'pre')}</div></div>
-          <div style={{ textAlign: 'right' }}><div>active ({m.opp.active})</div><div className="c">{names(m.opp, 'in')}</div><div>to play ({m.opp.toPlay})</div><div className="c">{names(m.opp, 'pre')}</div></div>
+        <div><Yet s={m.me} /></div>
+          <div style={{ textAlign: 'right' }}><Yet s={m.opp} /></div>
       </div>
       <h2 className="sec">Starters</h2>
       {Array.from({ length: n }, (_, i) => (

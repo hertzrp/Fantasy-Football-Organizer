@@ -30,7 +30,7 @@ export function sideAccent(m: MatchupView): { a: string; b: string; lead: boolea
 }
 export const shareOf = (a: number, b: number) => (a + b === 0 ? 50 : Math.round((a / (a + b)) * 100));
 export const toPlayLabel = (m: MatchupView, s: Side) =>
-  m.lifecycle === 'FINAL' ? 'FINAL' : m.lifecycle === 'SCHEDULED' ? 'NOT STARTED' : `${s.active} ACTIVE · ${s.toPlay} TO PLAY`;
+  m.lifecycle === 'FINAL' ? 'FINAL' : m.lifecycle === 'SCHEDULED' ? 'NOT STARTED' : [s.active && `${s.active} ACTIVE`, s.toPlay && `${s.toPlay} TO PLAY`].filter(Boolean).join(' · ') || '\u00a0';
 
 export function outcomeText(m: MatchupView): string {
   const x = m.margin.toFixed(1);
