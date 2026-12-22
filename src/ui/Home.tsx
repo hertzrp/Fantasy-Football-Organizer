@@ -28,7 +28,7 @@ function Card({ m }: { m: MatchupView }) {
         <span style={{ color: lead ? 'var(--win)' : trail ? 'var(--lose)' : '#C5CFEF' }}>
           {lead ? '▲ ' : trail ? '▼ ' : ''}{outcomeText(m)}
         </span>
-        
+        {m.week && <span className="muted">Week {m.week} · next game when results post</span>}
       </div>
     </a>
   );
@@ -39,7 +39,7 @@ function ByeCard({ d }: { d: LeagueDecision }) {
     <div className="bye">
       <span className="chip outline">{d.platform === 'sleeper' ? 'Sleeper' : 'ESPN'}</span>
       <span className="league">{d.leagueName}</span>
-      <span className="muted">{d.reason === 'PLAYOFF_BYE' ? 'Bye · still alive' : d.reason === 'GUILLOTINE_ALIVE' ? 'Still alive · guillotine' : 'Bye week'}</span>
+      <span className="muted">{d.reason === 'PLAYOFF_BYE' ? 'Bye · still alive' : d.reason === 'GUILLOTINE_ALIVE' ? 'Still alive · guillotine' : d.reason === 'AWAITING_OPPONENT' ? 'Alive · opponent not set' : 'Bye week'}</span>
     </div>
   );
 }
@@ -56,7 +56,8 @@ export function Home({ hub }: { hub: Hub }) {
   const byes = hub.decisions.filter(d => d.visibility === 'SHOW_DIM');
   const out = hub.decisions.filter(d => d.visibility === 'OUT');
   const check = hub.decisions.filter(d => d.visibility === 'CHECK' && !hub.matchups.some(m => m.leagueId === d.leagueId));
-  const phaseLabel = hub.matchups.some(m => m.phase === 'PLAYOFF') ? 'Fantasy playoffs' : 'Regular season';
+  const shownWeek = hub.matchups.length && hub.matchups.every(m => m.week) ? hub.matchups[0].week! : hub.week;
+  const phaseLabel = hub.matchups.some(m => m.phase === 'PLAYOFF') || hub.decisions.some(d => d.phase === 'PLAYOFF' || d.phase === 'BYE') ? 'Fantasy playoffs' : 'Regular season';
   const empty = !hub.loading && hub.matchups.length === 0 && byes.length === 0;
 
   return (
@@ -65,7 +66,7 @@ export function Home({ hub }: { hub: Hub }) {
       <div className="head">
         <div><div className="kicker">{hub.week ? phaseLabel : ''}</div><h1>Matchups</h1></div>
       </div>
-      <div className="weeknav"><span>{hub.week ? `Week ${hub.week}` : ''}</span></div>
+      <div className="weeknav"><span>{shownWeek ? `Week ${shownWeek}` : ''}</span></div>
       <div className="tiles">
         <div className="tile win"><b>{winning}</b><span>WINNING</span></div>
         <div className="tile lose"><b>{losing}</b><span>LOSING</span></div>

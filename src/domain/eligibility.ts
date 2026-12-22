@@ -90,10 +90,19 @@ export function classify(i: EligibilityInput): Decision {
       : d('OUT', 'ELIMINATED', null, 'Lost in the title bracket.');
   }
   const maxRound = Math.max(...i.winners.map(m => m.r));
+  const cur = i.nflWeek - i.playoffWeekStart + 1;
+  const now = mine.find(m => m.r === cur);
+  // The NFL week can turn over hours before the platform records who won. Until it does, keep last week's game up.
+  if (!now && mine.some(m => m.r === cur - 1 && m.w == null && m.l == null)) {
+    return d('SHOW', 'AWAITING_RESULTS', 'PLAYOFF', `Waiting for round ${cur - 1} results.`);
+  }
   const finalWeek = i.playoffWeekStart + maxRound - 1;
   if (i.nflWeek > finalWeek) return d('HIDE', 'SEASON_COMPLETE', null, 'The championship week has passed.');
-  const cur = i.nflWeek - i.playoffWeekStart + 1;
-  if (mine.some(m => m.r === cur)) return d('SHOW', 'ACTIVE_MATCHUP', 'PLAYOFF', `Playoff round ${cur}.`);
+  if (now) {
+    return !i.hasMatchupThisWeek && (now.t1 == null || now.t2 == null)
+      ? d('SHOW_DIM', 'AWAITING_OPPONENT', 'BYE', `In round ${cur}; opponent not decided yet.`)
+      : d('SHOW', 'ACTIVE_MATCHUP', 'PLAYOFF', `Playoff round ${cur}.`);
+  }
   if (mine.every(m => m.r > cur)) return d('SHOW_DIM', 'PLAYOFF_BYE', 'BYE', `Bye in round ${cur}; still alive.`);
   return d('CHECK', 'UNCLASSIFIED', null, 'Alive in the bracket but no match found for this round. Showing it anyway.');
 }

@@ -30,6 +30,7 @@ export async function loadSleeperBracket(m: MatchupView): Promise<BracketView> {
       avatar: u?.avatar ? `https://sleepercdn.com/avatars/thumbs/${u.avatar}` : null,
     };
   }
+  const shown = m.week ?? state.week; // the week of the game on screen
   const points: Record<number, Record<number, number>> = {};
   const weeks: number[] = [];
   for (let w = startWeek; w < startWeek + last && w <= state.week; w++) weeks.push(w);
@@ -49,14 +50,14 @@ export async function loadSleeperBracket(m: MatchupView): Promise<BracketView> {
     points[w] = Object.fromEntries(mu.map(x => [x.roster_id, Math.round(total(x) * 100) / 100]));
   }));
   // My own game shows the same live numbers as the matchup screen.
-  if (points[state.week] && m.lifecycle !== 'SCHEDULED') {
-    points[state.week][m.me.rosterId] = m.me.pts;
-    points[state.week][m.opp.rosterId] = m.opp.pts;
+  if (points[shown] && m.lifecycle !== 'SCHEDULED') {
+    points[shown][m.me.rosterId] = m.me.pts;
+    points[shown][m.opp.rosterId] = m.opp.pts;
   }
   const seeds = provenSeeds(rosters.map(r => ({
     id: r.roster_id, wins: r.settings.wins ?? 0, ties: r.settings.ties ?? 0,
     points: (r.settings.fpts ?? 0) + (r.settings.fpts_decimal ?? 0) / 100,
   })), matches);
-  const { rounds, status } = buildBracket({ matches, teams, points, seeds, startWeek, currentWeek: state.week, myId: m.me.rosterId });
-  return { key: m.key, leagueName: m.leagueName, platform: 'sleeper', rounds, status, currentWeek: state.week, live: m.lifecycle === 'LIVE', updatedAt: Date.now() };
+  const { rounds, status } = buildBracket({ matches, teams, points, seeds, startWeek, currentWeek: shown, myId: m.me.rosterId });
+  return { key: m.key, leagueName: m.leagueName, platform: 'sleeper', rounds, status, currentWeek: shown, live: m.lifecycle === 'LIVE', updatedAt: Date.now() };
 }

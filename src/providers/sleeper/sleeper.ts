@@ -52,13 +52,22 @@ let known: { decisions: LeagueDecision[] } = { decisions: [] };
 /** One refresh. Full pass (all leagues, brackets) at most once a minute; live passes only touch leagues that are showing. */
 export async function loadSleeper(userId: string, force = false): Promise<SleeperResult> {
   const state = await nflState();
-  const [players, games] = await Promise.all([loadPlayers(), soft(loadGames(state.week))]);
-  const projRaw = await soft(cached(`proj:${state.season}:${state.week}`, 600_000, () =>
-    getJson<SProjection[]>(`${API2}/projections/nfl/${state.season}/${state.week}?season_type=regular&${POS.map(p => `position[]=${p}`).join('&')}`, 20000)));
-  const statsRaw = await soft(cached(`stats:${state.season}:${state.week}`, 4000, () =>
-    getJson<SStat[]>(`${API2}/stats/nfl/${state.season}/${state.week}?season_type=regular&${STAT_POS.map(p => `position[]=${p}`).join('&')}`, 15000, 1, true)));
-  const stats: Record<string, Record<string, number>> = {};
-  for (const x of statsRaw ?? []) if (x.stats) stats[x.player_id] = x.stats;
+  const players = await loadPlayers();
+  /** Game status, projections and live stats for one NFL week. */
+  const loadWeek = async (week: number) => {
+    const [games, projRaw, statsRaw] = await Promise.all([
+      soft(loadGames(week)),
+      soft(cached(`proj:${state.season}:${week}`, 600_000, () =>
+        getJson<SProjection[]>(`${API2}/projections/nfl/${state.season}/${week}?season_type=regular&${POS.map(p => `position[]=${p}`).join('&')}`, 20000))),
+      soft(cached(`stats:${state.season}:${week}`, 4000, () =>
+        getJson<SStat[]>(`${API2}/stats/nfl/${state.season}/${week}?season_type=regular&${STAT_POS.map(p => `position[]=${p}`).join('&')}`, 15000, 1, true))),
+    ]);
+    const stats: Record<string, Record<string, number>> = {};
+    for (const x of statsRaw ?? []) if (x.stats) stats[x.player_id] = x.stats;
+    return { games, projRaw, stats };
+  };
+  const current = await loadWeek(state.week);
+  let previous: ReturnType<typeof loadWeek> | null = null; // only needed while a week is turning over
   const now = Date.now();
   const full = force || known.decisions.length === 0 || now - lastFull > 60_000;
 
@@ -89,16 +98,21 @@ export async function loadSleeper(userId: string, force = false): Promise<Sleepe
     });
     decisions.push({ leagueId: league.league_id, leagueName: league.name.trim(), platform: 'sleeper', visibility: dec.visibility, reason: dec.reason, phase: dec.phase, note: dec.note });
     if ((dec.visibility === 'SHOW' || dec.visibility === 'SHOW_DIM' || dec.visibility === 'CHECK') && me && mu) {
+      const held = dec.reason === 'AWAITING_RESULTS';
+      const week = held ? state.week - 1 : state.week;
+      const { games, projRaw, stats } = held ? await (previous ??= loadWeek(week)) : current;
+      const entries = held ? await soft(getJson<SMatchup[]>(`${API}/league/${league.league_id}/matchups/${week}`, 10000, 1, true)) : mu;
+      if (!entries) return;
       const key = scoringKey(league);
       const proj: Record<string, number> = {};
       for (const p of projRaw ?? []) { const v = p.stats?.[key]; if (v != null) proj[p.player_id] = v; }
       const ctx: Ctx = { players, games: games ?? {}, proj, now, stats, scoring: league.scoring_settings as Record<string, unknown> };
-      const m = buildMatchup(league, me, rosters, users, mu, dec.phase ?? 'PLAYOFF', ctx, !!projRaw);
-      if (m) matchups.push(m);
+      const m = buildMatchup(league, me, rosters, users, entries, dec.phase ?? 'PLAYOFF', ctx, !!projRaw);
+      if (m) matchups.push(held ? { ...m, week } : m);
     }
   }));
   if (full) { lastFull = now; known = { decisions }; activeIds = decisions.filter(d => d.visibility !== 'OUT' && d.visibility !== 'HIDE').map(d => d.leagueId); }
-  const states = Object.values(games ?? {}).map(g => g.state);
+  const states = Object.values(current.games ?? {}).map(g => g.state);
   return {
     season: state.season, week: state.week, decisions: full ? decisions : [...known.decisions],
     matchups, gamesLive: states.includes('in'), gamesSoon: states.includes('pre'),

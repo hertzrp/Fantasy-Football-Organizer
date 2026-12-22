@@ -12,6 +12,8 @@ const TEXT: Record<ReasonCode, Omit<LeagueStatus, 'detail'> & { detail?: string 
   UNCLASSIFIED: { label: 'Check', detail: "We couldn't confirm the status, so it stays visible.", tone: 'warn', order: 0 },
   GUILLOTINE_ALIVE: { label: 'Alive', detail: 'Guillotine league: still in. No head-to-head matchup to show.', tone: 'plain', order: 3 },
   CHOPPED: { label: 'Out', detail: 'Cut from this guillotine league.', tone: 'dim', order: 5 },
+  AWAITING_RESULTS: { label: 'Waiting', detail: "Showing last week's game until the results are posted.", tone: 'plain', order: 2 },
+  AWAITING_OPPONENT: { label: 'Alive', detail: 'Waiting to find out who you play.', tone: 'plain', order: 2 },
   CONSOLATION_ONLY: { label: 'Out', detail: 'Out of the title race. Playing consolation games.', tone: 'dim', order: 4 },
   ELIMINATED: { label: 'Out', detail: 'Season over for your team.', tone: 'dim', order: 5 },
   SEASON_COMPLETE: { label: 'Finished', detail: "This league's season is over.", tone: 'dim', order: 6 },

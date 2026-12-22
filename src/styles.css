@@ -282,3 +282,6 @@ button.pname{background:none;border:0;padding:0;color:inherit;font-family:inheri
 .pstats-row{display:grid;grid-template-columns:minmax(0,1fr) 48px 62px;gap:8px;align-items:baseline;font-weight:600;color:#C5CFEF}
 .pstats-row i{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .pstats-row b{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Waiting / bye rows: the league name keeps its own line rather than being squeezed out by a long note. */
+.bye{flex-wrap:wrap}.bye .league{flex:1 1 55%}

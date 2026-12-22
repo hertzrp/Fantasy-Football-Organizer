@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Fix**: when the NFL week turns over before results are posted, playoff leagues keep last week's final instead of showing "Check" and zeros.
 - **Fix**: guillotine leagues now read as "Out" once your team is cut (or "Alive"), not "Check".
 - Cards and matchups now show **active** (in a game now) separately from **to play** (not kicked off).
 - **Tap a player** on a matchup to see the stats behind his points, under that league's scoring.

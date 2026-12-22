@@ -75,3 +75,16 @@ describe('eligibility: guillotine leagues', () => {
   it('does not cut anyone before the first chop', () =>
     expect(g(null, false, false).visibility).toBe('SHOW_DIM'));
 });
+
+describe('eligibility: the week turns over before the results are posted', () => {
+  it('holds last week for an alive team instead of saying "Check"', () =>
+    expect(run({ nflWeek: 16, hasMatchupThisWeek: false })).toMatchObject({ visibility: 'SHOW', reason: 'AWAITING_RESULTS', phase: 'PLAYOFF' }));
+  it('holds the championship game too, rather than hiding the league at once', () => {
+    const b = settle({ 1: { w: 4, l: 5 }, 3: { w: 4, l: 1 }, 4: { w: 2, l: 3 } });
+    expect(run({ nflWeek: 18, hasMatchupThisWeek: false, winners: b }).reason).toBe('AWAITING_RESULTS');
+  });
+  it('shows a bye team as waiting for its opponent, not as nothing', () =>
+    expect(run({ nflWeek: 16, hasMatchupThisWeek: false, myRosterId: 1 })).toMatchObject({ visibility: 'SHOW_DIM', reason: 'AWAITING_OPPONENT' }));
+  it('moves on once the result is in', () =>
+    expect(run({ nflWeek: 16, winners: settle({ 1: { w: 4, l: 5 } }) }).reason).toBe('ACTIVE_MATCHUP'));
+});
