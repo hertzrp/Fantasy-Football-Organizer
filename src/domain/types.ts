@@ -21,7 +21,7 @@ export interface SlotLine { slot: string; player: PlayerLine | null }
 
 export interface Side {
   rosterId: number; teamName: string; owner: string; avatar: string | null; record: string;
-  pts: number; projFinal: number | null; toPlay: number;
+  pts: number; projFinal: number | null; active: number; toPlay: number;   // in a game right now; not kicked off yet
   bestBall?: boolean;
   starters: SlotLine[]; bench: PlayerLine[]; ir: PlayerLine[]; taxi: PlayerLine[];
 }

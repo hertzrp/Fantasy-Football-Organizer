@@ -80,7 +80,11 @@ describe('best ball card matches the players on screen', () => {
 
   it('a bench player still playing changes neither "to play" nor the projection', () => {
     const s = build({ a: 20, b: 1 }, { PHI: { state: 'post', detail: 'Final' }, DET: { state: 'in', detail: 'Q2' } }, { b: 14 });
-    expect(s).toMatchObject({ pts: 20, toPlay: 0, projFinal: 20 });
+    expect(s).toMatchObject({ pts: 20, active: 0, toPlay: 0, projFinal: 20 });
+  });
+  it('counts a player in a game as active and one not kicked off as to play', () => {
+    const s = build({ a: 20 }, { PHI: { state: 'in', detail: 'Q2' }, DET: { state: 'pre', detail: '' } }, { b: 14 });
+    expect(s).toMatchObject({ active: s.starters[0].player?.id === 'a' ? 1 : 0, toPlay: s.starters[0].player?.id === 'a' ? 0 : 1 });
   });
   it('before kickoff shows the highest projected player', () => {
     const pre = { state: 'pre' as const, detail: '' };

@@ -92,7 +92,8 @@ export function buildSide(league: SLeague, roster: SRoster, users: SUser[], entr
     pts: Math.round(sumStarters(starters, entry.points ?? 0) * 100) / 100,
     projFinal: projFinal(starters, haveProj),
     // Counts only the lineup on screen, best ball included: a bench player is not "to play" until he is in it.
-    toPlay: starters.filter(s => s.player && inPlay(s.player.game)).length,
+    active: starters.filter(s => s.player?.game.state === 'in').length,
+    toPlay: starters.filter(s => s.player?.game.state === 'pre').length,
     ...(bestBall ? { bestBall } : {}),
     starters,
     bench: bench.map(id => line(id, entry, ctx)),

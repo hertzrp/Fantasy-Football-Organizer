@@ -33,12 +33,12 @@ export function buildEspnSide(team: ETeam, side: ESide, period: number, games: R
   const mk = (slot: number) => entries.filter(e => e.lineupSlotId === slot).map(e => lineOf(e, period, games));
   const o = team.record?.overall ?? {};
   const rec = o.ties ? `${o.wins ?? 0}-${o.losses ?? 0}-${o.ties}` : `${o.wins ?? 0}-${o.losses ?? 0}`;
-  const inPlay = (g: Game) => g.state === 'pre' || g.state === 'in';
   return {
     rosterId: team.id, teamName: teamName(team), owner: '', avatar: team.logo ?? null, record: rec,
     pts: r2(sumStarters(starters, side.totalPoints ?? 0)),
     projFinal: projFinal(starters, starters.some(s => s.player?.proj != null)),
-    toPlay: starters.filter(s => s.player && inPlay(s.player.game)).length,
+    active: starters.filter(s => s.player?.game.state === 'in').length,
+    toPlay: starters.filter(s => s.player?.game.state === 'pre').length,
     starters, bench: mk(BENCH_SLOT), ir: mk(IR_SLOT), taxi: [],
   };
 }

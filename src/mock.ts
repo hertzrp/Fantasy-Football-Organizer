@@ -12,7 +12,7 @@ function side(id: number, team: string, rec: string, rows: Row[], bench: Row[] =
   const pts = Math.round(starters.reduce((t, s) => t + (s.player?.pts ?? 0), 0) * 100) / 100;
   return {
     rosterId: id, teamName: team, owner: '', avatar: null, record: rec, pts, projFinal: projFinal(starters, true),
-    toPlay: starters.filter(s => s.player && s.player.game.state !== 'post').length, starters,
+    active: starters.filter(s => s.player?.game.state === 'in').length, toPlay: starters.filter(s => s.player?.game.state === 'pre').length, starters,
     bench: bench.map(pl), ir: ir.map(pl), taxi: taxi.map(pl),
   };
 }

@@ -9,7 +9,7 @@ const db: PlayerDb = {
   twinA: ['T. Smith', 'WR', 'DAL', 'ty'], twinB: ['T. Smith', 'WR', 'DAL', 'ty'],
 };
 const pl = (id: string, name: string, pos: string, team: string): PlayerLine => ({ id, name, pos, team, game: { state: 'in', detail: '' }, pts: 0, proj: null });
-const side = (ps: PlayerLine[]) => ({ rosterId: 1, teamName: 't', owner: '', avatar: null, record: '', pts: 0, projFinal: null, toPlay: 0, starters: ps.map(p => ({ slot: p.pos, player: p })), bench: [], ir: [], taxi: [] });
+const side = (ps: PlayerLine[]) => ({ rosterId: 1, teamName: 't', owner: '', avatar: null, record: '', pts: 0, projFinal: null, active: 0, toPlay: 0, starters: ps.map(p => ({ slot: p.pos, player: p })), bench: [], ir: [], taxi: [] });
 const m = (key: string, me: PlayerLine[], opp: PlayerLine[]): MatchupView => ({ key, platform: 'sleeper', leagueId: key, leagueName: key, phase: 'PLAYOFF', lifecycle: 'LIVE', outcome: 'TIED', margin: 0, me: side(me), opp: side(opp), updatedAt: 0, scoring: { rec: 1 } } as unknown as MatchupView);
 
 describe('buildPlayIndex', () => {

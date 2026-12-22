@@ -28,7 +28,7 @@ function Card({ m }: { m: MatchupView }) {
         <span style={{ color: lead ? 'var(--win)' : trail ? 'var(--lose)' : '#C5CFEF' }}>
           {lead ? '▲ ' : trail ? '▼ ' : ''}{outcomeText(m)}
         </span>
-        <span className="muted">{m.lifecycle === 'FINAL' ? '' : `To play ${m.me.toPlay} · ${m.opp.toPlay}`}</span>
+        
       </div>
     </a>
   );
